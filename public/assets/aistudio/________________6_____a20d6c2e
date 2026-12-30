@@ -1,0 +1,3320 @@
+﻿학부생 온톨로지 설계 실습 기획안 및 데이터 적재 가이드
+0. 공통 작성 가이드 (학부생 온톨로지 설계 기획안 & 구글 시트 작성법)
+※ 안내: 본 문서는 다양한 학과의 학부생이 각자의 주제로 온톨로지를 설계하고, 소쇄원 관련 온톨로지 설계 예시(클래스별 노드 시트 여러 개 + edge_all 시트 1개) 구조에 맞춰 Google 스프레드시트로 바로 옮겨 Neo4j에 적재할 수 있도록 만든 실습용 기획안 양식입니다.  
+
+
+※ 사용법: 왼쪽 사이드바의 문서 개요에서 본인 이름을 클릭해 이동한 뒤, 본인 부분만 새 Google 문서나 문서 탭(+)으로 복사해 예시를 수정하며 작성하세요.
+1. 참여 학생 및 주제 목록 및 작업시트
+No.
+	학과
+	이름
+	주제별 시트
+	1
+	관광컨벤션학과
+	정상호
+	PNU1_관광컨벤션학과_정상호_피란수도 부산의 장소-기억
+	2
+	한문학과
+	윤서현
+	PNU2_한문학과_윤서현_치이카와 '희로애락 하치와레'
+	3
+	한문학과
+	김영준
+	PNU3_한문학과_김영준_『칠극』 서발문 분류
+	4
+	식물생명과학과
+	정수연
+	PNU4 _식물생명과학과_정수연_중소극장 뮤지컬
+	5
+	실내환경디자인학과
+	김규림
+	PNU5_실내환경디자인학과_김규림_영화 관련
+	6
+	통계학과
+	김동원
+	PNU6_통계학과_김동원_온라인 IT제품군 주력분야 및 위계 상업분석
+	7
+	산업공학과
+	최준
+	PNU7_산업공학과_최준_북극항로 연료비 공통 의미 모형
+	8
+	 지역주민
+	김무진
+	PNU8_김무진_상산김씨 문충공파 가승보
+	9
+	(zoom 참여자)
+	
+
+	파일
+	2. 작업 흐름 (5단계)
+단계
+	할 일
+	핵심 팁
+	1단계
+	핵심 질문 3개 정하기
+	단순 검색("데뷔일이 언제?") 말고, 관계를 2번 이상 따라가야 답이 나오는 질문 작성
+	2단계
+	범위 정하기
+	무엇을 넣을지보다 '무엇을 뺄지' 먼저 정하기 (파일럿: 노드 30~50개, 엣지 50~100개 권장)
+	3단계
+	클래스·속성·관계 설계
+	클래스 = 시트 탭(3~5개), 속성 = 열(컬럼), 관계 = edge_all 시트에 모두 모으기
+	4단계
+	본인 구글 시트로 옮겨 입력
+	스프레드시트에 클래스별 탭 + edge_all 탭 1개를 만들어 데이터 입력
+	5단계
+	Cypher 수식으로 Neo4j 적재
+	마지막 열(cypher)의 쿼리를 복사해 Neo4j에 붙여 넣고 실행 후 시각화 확인
+	3. 소쇄원 예시 기반 구글 시트 작성 규칙
+구분
+	필수 컬럼(열) 순서
+	작성 규칙 및 주의사항
+	노드 시트 (클래스별 1개)
+	id, class, name, [속성1, 속성2...], 설명, cypher
+	id는 영문+숫자 고유값(예: P001, G001). 띄어쓰기 없이 통일. name은 중복돼도 id는 절대 중복 금지!
+	관계 시트 (edge_all 1개)
+	SourceID, SourceClass, SourceName, Relationship, TargetID, TargetClass, TargetName, cypher
+	SourceID와 TargetID는 반드시 노드 시트에 있는 id와 똑같이 입력. Relationship은 영문 대문자+밑줄(예: BELONGS_TO) 권장.
+	4. 구글 시트 Cypher 자동 생성 수식 예시 (복사해서 아래로 드래그)
+* 노드 시트 (2행 기준, A=id, B=class, C=name, D=유형):
+
+
+="MERGE (:"&B2&"{gid:'"&A2&"', class:'"&B2&"', name:'"&C2&"', type:'"&D2&"'})"
+
+* edge_all 시트 (2행 기준, A=SourceID, D=Relationship, E=TargetID):
+
+
+="MATCH (s{gid:'"&A2&"'}) MATCH (t{gid:'"&E2&"'}) MERGE (s)-[:"&D2&"]->(t)"
+1. [정상호 · 관광컨벤션학과] 남자아이돌 변천
+※ 예시 내용은 참고 후 본인 데이터에 맞게 수정하고, 새 구글 시트에 클래스별 탭 + edge_all 탭으로 옮겨 작성하세요.
+
+
+항목
+	내용
+	이름 (학과)
+	정상호 (관광컨벤션학과)
+	프로젝트명
+	K-POP 남자아이돌 세대별 변천(콘셉트·음악·소속사·팬덤) 지식그래프
+	작성일
+	Date
+	주요 참고 자료
+	멜론/써클차트, 위키백과/나무위키, 기획사 공식 프로필, 음악 평론 기사
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	1세대부터 5세대까지 대형 기획사(SM·YG·JYP·HYBE)별로 주로 밀었던 대표 콘셉트는 어떻게 변했는가?
+	(그룹)-BELONGS_TO→(소속사), (그룹)-IN_ERA→(세대), (그룹)-HAS_CONCEPT→(콘셉트)
+	소속사·세대별 콘셉트 비교표
+	2
+	특정 대표곡을 만든 프로듀서/작곡가나 소속사가 다음 세대 그룹의 음악적 계보에 어떤 영향을 주었는가?
+	(그룹1)←INFLUENCED-(그룹2), (그룹)-RELEASED→(대표곡)-HAS_CONCEPT→(콘셉트)
+	영향 관계 네트워크
+	3
+	(직접 작성)
+	(직접 작성)
+	(직접 작성)
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	1~5세대 대표 남자아이돌 그룹(세대별 3~4팀, 총 15~20팀), 대표곡 각 1~2곡, 소속사, 핵심 콘셉트
+	제외 기준
+	개별 멤버 전원, 일본/중국 현지화 유닛, 예능 출연 이력, 솔로 활동
+	목표 분량
+	노드 약 40~50개 / 관계(edge_all) 약 70~100개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Group
+	남자아이돌 그룹
+	G (G001~)
+	id, class, name, 데뷔연도, 활동상태, 설명, cypher
+	H.O.T., 동방신기, 방탄소년단
+	Era
+	세대
+	E (E001~)
+	id, class, name, 시기범위, 설명, cypher
+	1세대, 2세대, 3세대
+	Agency
+	소속사
+	A (A001~)
+	id, class, name, 설립연도, 설명, cypher
+	SM엔터테인먼트, HYBE
+	Concept
+	콘셉트·장르
+	C (C001~)
+	id, class, name, 유형, 설명, cypher
+	사회비판, 청량, 세계관/서사
+	Song
+	대표곡
+	S (S001~)
+	id, class, name, 발매연도, 설명, cypher
+	전사의 후예, 봄날
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	IN_ERA
+	Group → Era
+	~세대에 속함
+	데뷔연도 기준(예: 1996~2002=1세대)
+	BELONGS_TO
+	Group → Agency
+	~소속사 소속
+	데뷔 당시 및 주요 활동 소속사
+	HAS_CONCEPT
+	Group → Concept
+	~콘셉트 보유
+	대표곡/활동기의 핵심 콘셉트
+	RELEASED
+	Group → Song
+	~곡을 발매함
+	그룹의 대표 타이틀곡
+	INFLUENCED
+	Group → Group
+	~에 영향을 줌
+	인터뷰·평론에서 롤모델/영향 명시
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	표기
+	공식 한글/영문 표기 통일(예: '방탄소년단'으로 통일, 'BTS' 혼용 금지).
+	세대 기준
+	1세대(1996~2002), 2세대(2003~2011), 3세대(2012~2017), 4세대(2018~2022), 5세대(2023~) 등 본인 기준을 미리 고정.
+	출처
+	INFLUENCED 같은 관계는 헷갈리면 설명이나 note 열에 기사 출처를 짧게 기록.
+	Ⅴ. 구글 스프레드시트 작성 예시
+▶ 시트명: Group (노드 시트 예시)
+id
+	class
+	name
+	데뷔연도
+	활동상태
+	설명
+	cypher
+	G001
+	Group
+	H.O.T.
+	1996
+	해체
+	1세대 남자아이돌 시대를 연 대표 그룹
+	MERGE (:Group{gid:'G001', class:'Group', name:'H.O.T.', debut:1996, status:'해체'})
+	G002
+	Group
+	방탄소년단
+	2013
+	활동중
+	자체 프로듀싱과 서사형 세계관으로 글로벌 흥행
+	MERGE (:Group{gid:'G002', class:'Group', name:'방탄소년단', debut:2013, status:'활동중'})
+	▶ 시트명: Concept (노드 시트 예시)
+id
+	class
+	name
+	유형
+	설명
+	cypher
+	C001
+	Concept
+	사회비판
+	메시지
+	10대의 고민과 사회 부조리를 직설적으로 비판
+	MERGE (:Concept{gid:'C001', class:'Concept', name:'사회비판', type:'메시지'})
+	C002
+	Concept
+	청춘서사
+	세계관
+	화양연화 등 성장과 불안을 다룬 연작 서사
+	MERGE (:Concept{gid:'C002', class:'Concept', name:'청춘서사', type:'세계관'})
+	▶ 시트명: edge_all (통합 관계 시트 예시 — 모든 관계를 여기 한 시트에!)
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	cypher
+	G001
+	Group
+	H.O.T.
+	IN_ERA
+	E001
+	Era
+	1세대
+	MATCH (s{gid:'G001'}) MATCH (t{gid:'E001'}) MERGE (s)-[:IN_ERA]->(t)
+	G001
+	Group
+	H.O.T.
+	BELONGS_TO
+	A001
+	Agency
+	SM엔터테인먼트
+	MATCH (s{gid:'G001'}) MATCH (t{gid:'A001'}) MERGE (s)-[:BELONGS_TO]->(t)
+	G001
+	Group
+	H.O.T.
+	HAS_CONCEPT
+	C001
+	Concept
+	사회비판
+	MATCH (s{gid:'G001'}) MATCH (t{gid:'C001'}) MERGE (s)-[:HAS_CONCEPT]->(t)
+	G002
+	Group
+	방탄소년단
+	HAS_CONCEPT
+	C002
+	Concept
+	청춘서사
+	MATCH (s{gid:'G002'}) MATCH (t{gid:'C002'}) MERGE (s)-[:HAS_CONCEPT]->(t)
+	2. [윤서현 · 한문학과] 치이카와
+※ 치이카와의 특정 에피소드(예: 인어섬 편, 악몽 편, 나무열매 편 등)로 범위를 좁히면 훨씬 쉽게 완성할 수 있습니다.
+
+
+항목
+	내용
+	이름 (학과)
+	윤서현 (한문학과)
+	프로젝트명
+	〈치이카와〉 캐릭터 관계·사건·세계관(귀여움과 공포의 대비) 지식그래프
+	작성일
+	Date
+	주요 참고 자료
+	치이카와 원작 만화/애니메이션 특정 에피소드, 공식 X(트위터), 나무위키
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	표면적 갈등 사건을 거슬러 올라가면 실제 원인 사건과 관련 인물·사물은 무엇인가?
+	(사건1)-CAUSES*1..5→(사건2), (사물)-REVEALS→(사건1)
+	사건 인과 경로 + 단서 목록
+	2
+	치이카와 3인방이 공동으로 참여한 사건에서, 우호적 관계와 적대적 관계는 어떻게 얽혀 있는가?
+	(캐릭터)-PARTICIPATES_IN→(사건), (캐릭터)-FRIENDS_OF/RIVAL_OF→(캐릭터)
+	인물 관계망 + 사건 목록
+	3
+	(직접 작성)
+	(직접 작성)
+	(직접 작성)
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	선정한 핵심 에피소드 1~2개(예: 세이렌 편)의 등장인물, 주요 사건, 장소, 핵심 사물
+	제외 기준
+	선정 에피소드 밖의 단편 개그, 굿즈 정보, 성우 정보
+	목표 분량
+	노드 약 30~50개 / 관계(edge_all) 약 60~90개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Character
+	등장인물·집단
+	CH (CH001~)
+	id, class, name, 유형, 성격, 설명, cypher
+	치이카와, 하치와레, 우사기
+	Event
+	주요 사건
+	EV (EV001~)
+	id, class, name, 유형, 순서, 설명, cypher
+	전단지수령, 세이렌조우
+	Place
+	장소·공간
+	PL (PL001~)
+	id, class, name, 유형, 설명, cypher
+	인어섬, 먼작귀 집
+	Object
+	핵심 사물·음식
+	OB (OB001~)
+	id, class, name, 유형, 설명, cypher
+	토벌봉, 인어비늘, 인어조림
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	FRIENDS_OF
+	Character → Character
+	친구/동료 관계
+	함께 행동·응원·돌봄이 묘사됨
+	RIVAL_OF
+	Character → Character
+	대립/적대 관계
+	싸움·위협·갈등이 묘사됨
+	PARTICIPATES_IN
+	Character → Event
+	사건에 참여함
+	해당 사건에 직접 등장·행동
+	CAUSES
+	Event → Event
+	사건을 유발함
+	앞 사건이 뒤 사건의 직접 원인
+	OCCURS_AT
+	Event → Place
+	장소에서 발생함
+	사건의 배경 공간
+	USES
+	Character → Object
+	사물을 사용함
+	도구를 쓰거나 음식을 먹음
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	표기
+	한국어 공식 번역명 기준으로 통일(예: 치이카와, 하치와레, 우사기).
+	사건 순서
+	Event 시트의 '순서' 컬럼에 1, 2, 3... 숫자를 적어 시간 흐름을 파악하기 쉽게 함.
+	방향성
+	CAUSES는 반드시 '원인 사건 → 결과 사건' 방향으로만 연결.
+	Ⅴ. 구글 스프레드시트 작성 예시
+▶ 시트명: Character (노드 시트 예시)
+id
+	class
+	name
+	유형
+	성격
+	설명
+	cypher
+	CH001
+	Character
+	치이카와
+	주연
+	소심함·다정함
+	작고 흰 주인공. 위기 상황에서 용기를 냄
+	MERGE (:Character{gid:'CH001', class:'Character', name:'치이카와', type:'주연'})
+	CH002
+	Character
+	하치와레
+	주연
+	긍정적·친절함
+	3인조 중 하나로 맥락을 설명하고 친구를 독려
+	MERGE (:Character{gid:'CH002', class:'Character', name:'하치와레', type:'주연'})
+	▶ 시트명: Event (노드 시트 예시)
+id
+	class
+	name
+	유형
+	순서
+	설명
+	cypher
+	EV001
+	Event
+	전단지수령
+	계기
+	1
+	인어섬 여행 전단지를 받아 모험이 시작됨
+	MERGE (:Event{gid:'EV001', class:'Event', name:'전단지수령', type:'계기', order:1})
+	EV002
+	Event
+	인어섬방문
+	이동
+	2
+	치이카와 일행이 배를 타고 인어섬에 도착함
+	MERGE (:Event{gid:'EV002', class:'Event', name:'인어섬방문', type:'이동', order:2})
+	▶ 시트명: edge_all (통합 관계 시트 예시)
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	cypher
+	CH001
+	Character
+	치이카와
+	FRIENDS_OF
+	CH002
+	Character
+	하치와레
+	MATCH (s{gid:'CH001'}) MATCH (t{gid:'CH002'}) MERGE (s)-[:FRIENDS_OF]->(t)
+	CH001
+	Character
+	치이카와
+	PARTICIPATES_IN
+	EV001
+	Event
+	전단지수령
+	MATCH (s{gid:'CH001'}) MATCH (t{gid:'EV001'}) MERGE (s)-[:PARTICIPATES_IN]->(t)
+	EV001
+	Event
+	전단지수령
+	CAUSES
+	EV002
+	Event
+	인어섬방문
+	MATCH (s{gid:'EV001'}) MATCH (t{gid:'EV002'}) MERGE (s)-[:CAUSES]->(t)
+	EV002
+	Event
+	인어섬방문
+	OCCURS_AT
+	PL001
+	Place
+	인어섬
+	MATCH (s{gid:'EV002'}) MATCH (t{gid:'PL001'}) MERGE (s)-[:OCCURS_AT]->(t)
+	3. [최서영 · 디자인테크놀로지학과] 예술가의 사료 - 평론 연계
+※ 예술가 1명(또는 2명 비교)을 먼저 고르고, 핵심 작품 3~5점 + 편지/인터뷰(사료) + 비평문(평론)을 연결해 보세요.
+
+
+항목
+	내용
+	이름 (학과)
+	최서영 (디자인테크놀로지학과)
+	프로젝트명
+	예술가의 1차 사료(편지·노트)와 평론(비평문)의 작품 해석 연계 지식그래프
+	작성일
+	Date
+	주요 참고 자료
+	미술관 아카이브, 예술가 서한집·전시 도록, 학술 평론·전시 비평 기사
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	예술가가 사료(편지·노트)에서 밝힌 창작 의도와 평론가가 평론에서 부여한 해석 키워드는 어디서 일치하고 어긋나는가?
+	(사료)-MENTIONS→(작품)←CRITIQUES-(평론), (사료/평론)-HAS_KEYWORD→(키워드)
+	의도 vs 평론 키워드 비교
+	2
+	평론가가 특정 작품을 비평할 때 예술가의 어떤 1차 사료를 근거로 직접 인용했는가?
+	(평론)-CITES→(사료)-MENTIONS→(작품)
+	평론-사료 인용 연결망
+	3
+	(직접 작성)
+	(직접 작성)
+	(직접 작성)
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	선정 예술가 1명(예: 김환기, 백남준, 반 고흐 등), 대표작 5~10점, 1차 사료(편지/일기/인터뷰) 10건, 평론 10건, 핵심 키워드
+	제외 기준
+	작품과 무관한 일상 사료, 경매 가격 이력, 전시 설치 도면
+	목표 분량
+	노드 약 35~50개 / 관계(edge_all) 약 60~100개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Artist
+	예술가
+	AR (AR001~)
+	id, class, name, 활동시기, 분야, 설명, cypher
+	빈센트 반 고흐
+	Artwork
+	작품
+	AW (AW001~)
+	id, class, name, 제작연도, 매체, 설명, cypher
+	별이 빛나는 밤
+	Archive
+	1차 사료
+	AC (AC001~)
+	id, class, name, 유형, 작성연도, 설명, cypher
+	테오에게 보낸 편지 #777
+	Critique
+	평론·비평문
+	CR (CR001~)
+	id, class, name, 저자, 발표연도, 설명, cypher
+	생레미 시기 밤하늘 연구
+	Keyword
+	해석 키워드
+	KW (KW001~)
+	id, class, name, 유형, 설명, cypher
+	고독, 무한성, 소용돌이
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	CREATED
+	Artist → Artwork
+	작품을 제작함
+	예술가의 공식 제작 작품
+	WROTE
+	Artist → Archive
+	사료를 작성함
+	예술가 본인이 쓴 편지·일기·노트
+	MENTIONS
+	Archive → Artwork
+	사료가 작품을 언급함
+	사료 본문에 해당 작품이 등장
+	CRITIQUES
+	Critique → Artwork
+	평론이 작품을 비평함
+	평론이 해당 작품을 분석·평가
+	CITES
+	Critique → Archive
+	평론이 사료를 인용함
+	평론에서 1차 사료를 근거로 인용
+	HAS_KEYWORD
+	Archive/Critique → Keyword
+	키워드/주제를 담음
+	글의 핵심 해석 어휘
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	표기
+	사료와 평론 제목은 '출처명 + 연도/번호' 형태로 알아보기 쉽게 적기.
+	키워드 통일
+	'외로움'과 '고독'처럼 비슷한 말은 하나의 대표 키워드(예: 고독)로 통일.
+	출처
+	인용 구절이 중요하므로 Archive/Critique의 '설명' 컬럼에 핵심 문장 1~2줄 요약.
+	Ⅴ. 구글 스프레드시트 작성 예시
+▶ 시트명: Archive (노드 시트 예시)
+id
+	class
+	name
+	유형
+	작성연도
+	설명
+	cypher
+	AC001
+	Archive
+	테오에게 보낸 편지 777
+	편지
+	1889
+	새벽녘 큰 별과 마을 풍경을 그린 직후 심경 기록
+	MERGE (:Archive{gid:'AC001', class:'Archive', name:'테오에게 보낸 편지 777', type:'편지', year:1889})
+	▶ 시트명: Critique (노드 시트 예시)
+id
+	class
+	name
+	저자
+	발표연도
+	설명
+	cypher
+	CR001
+	Critique
+	고흐의 밤하늘과 내면
+	김평론
+	2020
+	소용돌이 붓터치를 작가의 정신적 불안과 무한성으로 해석
+	MERGE (:Critique{gid:'CR001', class:'Critique', name:'고흐의 밤하늘과 내면', author:'김평론', year:2020})
+	▶ 시트명: edge_all (통합 관계 시트 예시)
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	cypher
+	AR001
+	Artist
+	빈센트 반 고흐
+	CREATED
+	AW001
+	Artwork
+	별이 빛나는 밤
+	MATCH (s{gid:'AR001'}) MATCH (t{gid:'AW001'}) MERGE (s)-[:CREATED]->(t)
+	AC001
+	Archive
+	테오에게 보낸 편지 777
+	MENTIONS
+	AW001
+	Artwork
+	별이 빛나는 밤
+	MATCH (s{gid:'AC001'}) MATCH (t{gid:'AW001'}) MERGE (s)-[:MENTIONS]->(t)
+	CR001
+	Critique
+	고흐의 밤하늘과 내면
+	CRITIQUES
+	AW001
+	Artwork
+	별이 빛나는 밤
+	MATCH (s{gid:'CR001'}) MATCH (t{gid:'AW001'}) MERGE (s)-[:CRITIQUES]->(t)
+	CR001
+	Critique
+	고흐의 밤하늘과 내면
+	CITES
+	AC001
+	Archive
+	테오에게 보낸 편지 777
+	MATCH (s{gid:'CR001'}) MATCH (t{gid:'AC001'}) MERGE (s)-[:CITES]->(t)
+	
+
+4. [정수연 · 식물생명과학과] 뮤지컬 상업적인 부분
+※ 대극장/중극장/대학로 중 1~2개 규모를 정하고, 최근 흥행작 10~15편의 제작사·공연장·마케팅 전략을 연결하면 깔끔합니다.
+
+
+항목
+	내용
+	이름 (학과)
+	정수연 (식물생명과학과)
+	프로젝트명
+	한국 뮤지컬 시장의 흥행 요인(제작사·공연장·스타캐스팅·티켓/MD 전략) 지식그래프
+	작성일
+	날짜
+	주요 참고 자료
+	KOPIS(공연예술통합전산망), 인터파크 티켓, 플레이DB, 공연 산업 기사
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	1,000석 이상 대극장에 자주 올라가는 주요 제작사는 주로 어떤 장르(라이선스/창작)와 상업 전략(스타캐스팅·다중캐스팅 등)을 결합하는가?
+	(제작사)-PRODUCED→(작품)-STAGED_AT→(공연장), (작품)-USES_STRATEGY→(마케팅전략)
+	제작사별 흥행 전략 조합표
+	2
+	원작(영화·웹툰·소설)이 있는 IP 뮤지컬과 오리지널 창작 뮤지컬은 티켓 가격대·재공연 여부·MD 전략에서 어떤 차이를 보이는가?
+	(원작IP)←ADAPTED_FROM-(작품)-USES_STRATEGY→(마케팅전략)
+	IP 유무별 전략 비교
+	3
+	(직접 작성)
+	(직접 작성)
+	(직접 작성)
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	최근 3~5년 국내 공연 뮤지컬 10~15편(대극장·중극장 혼합), 제작사, 공연장, 원작 IP, 핵심 마케팅/수익 전략
+	제외 기준
+	앙상블 배우 전원, 회차별 세부 캐스팅 일정, 지방 투어 소규모 공연
+	목표 분량
+	노드 약 35~50개 / 관계(edge_all) 약 60~100개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Musical
+	뮤지컬 작품
+	M (M001~)
+	id, class, name, 구분, 최고티켓가, 설명, cypher
+	위키드, 영웅, 레베카
+	Company
+	제작사
+	CP (CP001~)
+	id, class, name, 규모, 설명, cypher
+	EMK뮤지컬컴퍼니, 오디컴퍼니
+	Venue
+	공연장
+	V (V001~)
+	id, class, name, 좌석수, 지역, 설명, cypher
+	블루스퀘어, 샤롯데씨어터
+	OriginalIP
+	원작 IP
+	IP (IP001~)
+	id, class, name, 매체, 설명, cypher
+	오즈의 마법사, 데스노트
+	Strategy
+	상업·마케팅 전략
+	ST (ST001~)
+	id, class, name, 유형, 설명, cypher
+	4인멀티캐스팅, 회전문할인, 팝업스토어
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	PRODUCED
+	Company → Musical
+	작품을 제작함
+	공식 주 제작사
+	STAGED_AT
+	Musical → Venue
+	공연장에서 상연됨
+	해당 시즌 기준 주요 공연장
+	ADAPTED_FROM
+	Musical → OriginalIP
+	원작을 각색함
+	소설·영화·만화 등 원작이 존재할 때
+	USES_STRATEGY
+	Musical → Strategy
+	상업 전략을 활용함
+	예매처·보도자료에 명시된 마케팅/수익 모델
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	가격·좌석수
+	쉼표(,)와 단위('원', '석')를 빼고 숫자만 입력(예: 170000, 1766).
+	시즌 구분
+	같은 작품이라도 시즌마다 가격이 다르면 name에 연도 병기(예: 레베카_2023).
+	구분 통일
+	Musical의 '구분' 컬럼은 '라이선스', '창작', '내한' 3가지 중 하나로 통일.
+	Ⅴ. 구글 스프레드시트 작성 예시
+▶ 시트명: Musical (노드 시트 예시)
+id
+	class
+	name
+	구분
+	최고티켓가
+	설명
+	cypher
+	M001
+	Musical
+	레베카_2023
+	라이선스
+	170000
+	10주년 기념 대극장 앙코르 흥행작
+	MERGE (:Musical{gid:'M001', class:'Musical', name:'레베카_2023', type:'라이선스', maxPrice:170000})
+	M002
+	Musical
+	영웅_2024
+	창작
+	160000
+	안중근 의거를 다룬 대표 대형 창작 뮤지컬
+	MERGE (:Musical{gid:'M002', class:'Musical', name:'영웅_2024', type:'창작', maxPrice:160000})
+	▶ 시트명: Strategy (노드 시트 예시)
+id
+	class
+	name
+	유형
+	설명
+	cypher
+	ST001
+	Strategy
+	멀티캐스팅
+	캐스팅
+	주연 1역에 3~4명의 스타 배우를 교차 배치해 재관람 유도
+	MERGE (:Strategy{gid:'ST001', class:'Strategy', name:'멀티캐스팅', type:'캐스팅'})
+	ST002
+	Strategy
+	재관람할인
+	가격정책
+	티켓 소지자에게 15~30% 할인 및 스탬프 카드 제공
+	MERGE (:Strategy{gid:'ST002', class:'Strategy', name:'재관람할인', type:'가격정책'})
+	▶ 시트명: edge_all (통합 관계 시트 예시)
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	cypher
+	CP001
+	Company
+	EMK뮤지컬컴퍼니
+	PRODUCED
+	M001
+	Musical
+	레베카_2023
+	MATCH (s{gid:'CP001'}) MATCH (t{gid:'M001'}) MERGE (s)-[:PRODUCED]->(t)
+	M001
+	Musical
+	레베카_2023
+	STAGED_AT
+	V001
+	Venue
+	블루스퀘어
+	MATCH (s{gid:'M001'}) MATCH (t{gid:'V001'}) MERGE (s)-[:STAGED_AT]->(t)
+	M001
+	Musical
+	레베카_2023
+	USES_STRATEGY
+	ST001
+	Strategy
+	멀티캐스팅
+	MATCH (s{gid:'M001'}) MATCH (t{gid:'ST001'}) MERGE (s)-[:USES_STRATEGY]->(t)
+	M001
+	Musical
+	레베카_2023
+	USES_STRATEGY
+	ST002
+	Strategy
+	재관람할인
+	MATCH (s{gid:'M001'}) MATCH (t{gid:'ST002'}) MERGE (s)-[:USES_STRATEGY]->(t)
+	5. [김규림 · 실내환경디자인학과] 영화 관련
+※ '영화'는 범위가 매우 넓으므로, 본인 전공(실내환경디자인)을 살려 '영화 속 공간·미장센·건축' 또는 '특정 감독·장르 10편'으로 좁히는 것을 추천합니다!
+
+
+항목
+	내용
+	이름 (학과)
+	김규림 (실내환경디자인학과)
+	프로젝트명
+	[예시] 영화 속 주요 실내 공간·색채·미장센과 서사(주제/계급/감정)의 관계 지식그래프
+	작성일
+	날짜
+	주요 참고 자료
+	KMDb(한국영화데이터베이스), IMDb, 왓챠피디아, 영화 미술감독 인터뷰·씨네21
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	특정 감독(또는 장르)의 영화들은 인물의 계급이나 감정을 표현할 때 어떤 실내 공간 유형과 시각 요소(색채·조명·소품)를 반복적으로 연결하는가?
+	(감독)-DIRECTED→(영화)-FEATURES_SPACE→(공간)-HAS_VISUAL→(시각요소)
+	감독/장르별 공간 연출 패턴
+	2
+	서로 다른 두 영화가 '지하·계단·복도' 같은 동일한 공간 유형을 공유할 때, 어떤 주제(테마)를 상징하는지 어떻게 다른가?
+	(영화)-FEATURES_SPACE→(공간)-SYMBOLIZES→(주제)
+	공간별 상징 의미 비교
+	3
+	(직접 작성)
+	(직접 작성)
+	(직접 작성)
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	선정 영화 8~12편(예: 봉준호·박찬욱·웨스 앤더슨 등 감독별 또는 스릴러 장르), 감독, 핵심 실내 공간(편당 2~3곳), 시각 요소(색채/조명), 주제
+	제외 기준
+	단역·조연 배우 전원, 관객수/배급사 세부 통계, 사운드트랙
+	목표 분량
+	노드 약 35~50개 / 관계(edge_all) 약 60~90개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Movie
+	영화 작품
+	MV (MV001~)
+	id, class, name, 개봉연도, 장르, 설명, cypher
+	기생충, 그랜드 부다페스트 호텔
+	Director
+	감독/미술감독
+	DR (DR001~)
+	id, class, name, 역할, 국적, 설명, cypher
+	봉준호, 웨스 앤더슨, 이하준
+	Space
+	주요 공간·건축
+	SP (SP001~)
+	id, class, name, 유형, 층위, 설명, cypher
+	박사장네 거실, 기택네 반지하
+	Visual
+	시각 요소(색·조명)
+	VS (VS001~)
+	id, class, name, 유형, 설명, cypher
+	파스텔핑크, 녹색형광등, 대칭구도
+	Theme
+	주제·상징 감정
+	TH (TH001~)
+	id, class, name, 설명, cypher
+	계급격차, 고립감, 노스탤지어
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	DIRECTED
+	Director → Movie
+	영화를 연출함
+	공식 감독
+	DESIGNED
+	Director → Movie
+	미술/공간을 디자인함
+	미술감독(프로덕션 디자이너)
+	FEATURES_SPACE
+	Movie → Space
+	핵심 공간이 등장함
+	영화 서사의 주요 배경 공간
+	HAS_VISUAL
+	Space → Visual
+	시각적 특징을 가짐
+	해당 공간을 대표하는 색채·조명·재질
+	SYMBOLIZES
+	Space → Theme
+	주제를 상징함
+	평론·감독 인터뷰·분석에서 해석된 의미
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	공간명
+	대상을 뭉뚱그리지 말고 '박사장네 거실'처럼 어떤 영화의 공간인지 구분되게 적기.
+	유형 통일
+	Visual의 '유형'은 '색채', '조명', '구도', '재질' 등으로 통일.
+	설명
+	Space의 '설명'에 해당 공간이 영화에서 차지하는 역할을 1줄로 기록.
+	Ⅴ. 구글 스프레드시트 작성 예시
+▶ 시트명: Movie (노드 시트 예시)
+id
+	class
+	name
+	개봉연도
+	장르
+	설명
+	cypher
+	MV001
+	Movie
+	기생충
+	2019
+	블랙코미디·스릴러
+	수직적 공간 구조를 통해 계급 격차를 그린 영화
+	MERGE (:Movie{gid:'MV001', class:'Movie', name:'기생충', year:2019, genre:'스릴러'})
+	▶ 시트명: Space (노드 시트 예시)
+id
+	class
+	name
+	유형
+	층위
+	설명
+	cypher
+	SP001
+	Space
+	박사장네 거실
+	주거(내부)
+	지상
+	넓은 통창과 따뜻한 조명, 정원을 내려다보는 상류층 공간
+	MERGE (:Space{gid:'SP001', class:'Space', name:'박사장네 거실', type:'주거', level:'지상'})
+	SP002
+	Space
+	기택네 반지하
+	주거(내부)
+	반지하
+	녹색 형광등과 좁은 창문, 길바닥이 올려다보이는 하류층 공간
+	MERGE (:Space{gid:'SP002', class:'Space', name:'기택네 반지하', type:'주거', level:'반지하'})
+	▶ 시트명: edge_all (통합 관계 시트 예시)
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	cypher
+	DR001
+	Director
+	봉준호
+	DIRECTED
+	MV001
+	Movie
+	기생충
+	MATCH (s{gid:'DR001'}) MATCH (t{gid:'MV001'}) MERGE (s)-[:DIRECTED]->(t)
+	MV001
+	Movie
+	기생충
+	FEATURES_SPACE
+	SP001
+	Space
+	박사장네 거실
+	MATCH (s{gid:'MV001'}) MATCH (t{gid:'SP001'}) MERGE (s)-[:FEATURES_SPACE]->(t)
+	MV001
+	Movie
+	기생충
+	FEATURES_SPACE
+	SP002
+	Space
+	기택네 반지하
+	MATCH (s{gid:'MV001'}) MATCH (t{gid:'SP002'}) MERGE (s)-[:FEATURES_SPACE]->(t)
+	SP002
+	Space
+	기택네 반지하
+	SYMBOLIZES
+	TH001
+	Theme
+	계급격차
+	MATCH (s{gid:'SP002'}) MATCH (t{gid:'TH001'}) MERGE (s)-[:SYMBOLIZES]->(t)
+	6. [김동원 · 통계학과] 상업 분석 - 온라인 IT제품 주력분야 위계
+※ 핵심은 '대분류 → 중분류 → 소분류 → 제품'의 위계(Taxonomy)를 SUBCATEGORY_OF 관계로 계층화하는 것입니다!
+
+
+항목
+	내용
+	이름 (학과)
+	김동원 (통계학과)
+	프로젝트명
+	온라인 IT 제품·서비스의 카테고리 위계(Taxonomy) 및 브랜드 주력분야 지식그래프
+	작성일
+	날짜
+	주요 참고 자료
+	네이버쇼핑/쿠팡/다나와 카테고리 체계, IT 기업 공식 홈페이지, 가격비교 사이트
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	대분류(예: 컴퓨팅/모바일/가전) 아래의 특정 소분류(예: 게이밍 노트북)에 어떤 브랜드들이 주력 제품을 집중 배치하고 있는가?
+	(브랜드)-MAKES→(제품)-IN_CATEGORY→(소분류)-SUBCATEGORY_OF*1..2→(대분류)
+	카테고리별 브랜드 분포표
+	2
+	두 경쟁 브랜드(예: 삼성 vs 애플)는 어떤 중분류/소분류에서 직접 경쟁하고, 어떤 분야에서 독자적 주력 제품을 가지는가?
+	(브랜드1)-MAKES→(제품)→(소분류)←(제품)←MAKES-(브랜드2)
+	경쟁/독점 카테고리 비교
+	3
+	(직접 작성)
+	(직접 작성)
+	(직접 작성)
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	대표 IT 브랜드 4~6개(삼성, 애플, LG, 소니 등), 카테고리 위계(대/중/소분류 약 15~20개), 주력 대표 제품 15~25개, 타겟/핵심스펙
+	제외 기준
+	단종 구형 모델, 색상/용량별 세부 옵션(예: 128GB/256GB), 서드파티 액세서리(케이스 등)
+	목표 분량
+	노드 약 40~55개 / 관계(edge_all) 약 60~100개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Brand
+	제조사·브랜드
+	BR (BR001~)
+	id, class, name, 국가, 설명, cypher
+	삼성전자, 애플, LG전자
+	Category
+	제품 카테고리(위계)
+	CT (CT001~)
+	id, class, name, 단계(대/중/소), 설명, cypher
+	컴퓨터(대), 노트북(중), 게이밍노트북(소)
+	Product
+	대표 IT 제품
+	PR (PR001~)
+	id, class, name, 출고가(만원), 출시연도, 설명, cypher
+	맥북에어 M3, 갤럭시북4 프로
+	Segment
+	타겟 고객·용도
+	SG (SG001~)
+	id, class, name, 설명, cypher
+	게이밍, 휴대용/사무, 전문가용
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	SUBCATEGORY_OF
+	Category → Category
+	하위 카테고리임
+	소분류 → 중분류 → 대분류 위계 연결
+	IN_CATEGORY
+	Product → Category
+	해당 카테고리에 속함
+	제품의 가장 세부적인 소분류와 연결
+	MAKES
+	Brand → Product
+	제품을 제조·판매함
+	공식 제조 브랜드
+	TARGETS
+	Product → Segment
+	타겟 용도/고객층
+	공식 마케팅에서 강조하는 주력 용도
+	COMPETES_WITH
+	Product → Product
+	직접 경쟁 제품임
+	동일 소분류·유사 가격대 경쟁 모델
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	카테고리 단계
+	Category 시트의 '단계' 컬럼에 반드시 '대분류', '중분류', '소분류' 중 하나로 기재.
+	가격 표기
+	출고가는 숫자만(단위: 만원, 예: 159) 입력해 추후 통계 분석(평균/비교)이 가능하게 함.
+	위계 방향
+	SUBCATEGORY_OF는 반드시 '작은 분류(자식) → 큰 분류(부모)' 방향으로 통일(예: 노트북 → 컴퓨터).
+	Ⅴ. 구글 스프레드시트 작성 예시
+▶ 시트명: Category (노드 시트 예시 — 위계를 하나의 시트에!)
+id
+	class
+	name
+	단계
+	설명
+	cypher
+	CT001
+	Category
+	컴퓨터
+	대분류
+	PC 및 노트북 전반을 포괄하는 최상위 분류
+	MERGE (:Category{gid:'CT001', class:'Category', name:'컴퓨터', level:'대분류'})
+	CT002
+	Category
+	노트북
+	중분류
+	휴대 가능한 개인용 컴퓨터
+	MERGE (:Category{gid:'CT002', class:'Category', name:'노트북', level:'중분류'})
+	CT003
+	Category
+	초경량노트북
+	소분류
+	무게 1.3kg 이하 휴대성 중심 노트북
+	MERGE (:Category{gid:'CT003', class:'Category', name:'초경량노트북', level:'소분류'})
+	▶ 시트명: Product (노드 시트 예시)
+id
+	class
+	name
+	출고가(만원)
+	출시연도
+	설명
+	cypher
+	PR001
+	Product
+	맥북에어 13 M3
+	159
+	2024
+	애플의 주력 휴대용 노트북
+	MERGE (:Product{gid:'PR001', class:'Product', name:'맥북에어 13 M3', price:159, year:2024})
+	PR002
+	Product
+	LG 그램 프로
+	210
+	2024
+	LG전자의 초경량 대화면 주력 노트북
+	MERGE (:Product{gid:'PR002', class:'Product', name:'LG 그램 프로', price:210, year:2024})
+	▶ 시트명: edge_all (통합 관계 시트 예시)
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	cypher
+	CT002
+	Category
+	노트북
+	SUBCATEGORY_OF
+	CT001
+	Category
+	컴퓨터
+	MATCH (s{gid:'CT002'}) MATCH (t{gid:'CT001'}) MERGE (s)-[:SUBCATEGORY_OF]->(t)
+	CT003
+	Category
+	초경량노트북
+	SUBCATEGORY_OF
+	CT002
+	Category
+	노트북
+	MATCH (s{gid:'CT003'}) MATCH (t{gid:'CT002'}) MERGE (s)-[:SUBCATEGORY_OF]->(t)
+	PR001
+	Product
+	맥북에어 13 M3
+	IN_CATEGORY
+	CT003
+	Category
+	초경량노트북
+	MATCH (s{gid:'PR001'}) MATCH (t{gid:'CT003'}) MERGE (s)-[:IN_CATEGORY]->(t)
+	BR001
+	Brand
+	애플
+	MAKES
+	PR001
+	Product
+	맥북에어 13 M3
+	MATCH (s{gid:'BR001'}) MATCH (t{gid:'PR001'}) MERGE (s)-[:MAKES]->(t)
+	PR001
+	Product
+	맥북에어 13 M3
+	COMPETES_WITH
+	PR002
+	Product
+	LG 그램 프로
+	MATCH (s{gid:'PR001'}) MATCH (t{gid:'PR002'}) MERGE (s)-[:COMPETES_WITH]->(t)
+	
+
+[김동원 · 통계학과] 상업 분석 - 온라인 IT제품 주력분야 위계
+
+
+비즈니스모델 혁신에 대한 사례 연구  미국, 중국, 한국 ICT기업을 중심으로.pdf
+※ 핵심은 '대분류 → 중분류 → 소분류 → 제품'의 위계(Taxonomy)를 SUBCATEGORY_OF 관계로 계층화하는 것입니다!
+참고: 
+리포트 초안 바로가기
+
+
+항목
+	내용
+	이름 (학과)
+	김동원 (통계학과)
+	프로젝트명
+	범용 LLM 생태계 온톨로지
+	작성일
+	날짜
+	주요 참고 자료
+	상기 참고 논문, CHAT GPT, LLM 산업 구조도
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	산업 내 권력: 
+e.g) 어떤 기업이 핵심 자원의 가격이나 접근 조건을 바꿀수 있는가? 거래 상대가 그 조건을 거절하기 어려운이유는?
+	
+
+	
+
+	2
+	제품 지형: 
+고객과 업무에 따라 어떤 제품이 경쟁하거나 서로를 보완하는가? 기능,고객층, 기술 기반을 각각 기준으로 삼으면 제품 군집이 어떻게 달라지는가?
+	
+
+	
+
+	3
+	(직접 작성)
+	(직접 작성)
+	(직접 작성)
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	대표 IT 브랜드 4~6개(삼성, 애플, LG, 소니 등), 카테고리 위계(대/중/소분류 약 15~20개), 주력 대표 제품 15~25개, 타겟/핵심스펙
+	제외 기준
+	단종 구형 모델, 색상/용량별 세부 옵션(예: 128GB/256GB), 서드파티 액세서리(케이스 등)
+	목표 분량
+	노드 약 40~55개 / 관계(edge_all) 약 60~100개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Brand
+	제조사·브랜드
+	BR (BR001~)
+	id, class, name, 국가, 설명, cypher
+	삼성전자, 애플, LG전자
+	Category
+	제품 카테고리(위계)
+	CT (CT001~)
+	id, class, name, 단계(대/중/소), 설명, cypher
+	컴퓨터(대), 노트북(중), 게이밍노트북(소)
+	Product
+	대표 IT 제품
+	PR (PR001~)
+	id, class, name, 출고가(만원), 출시연도, 설명, cypher
+	맥북에어 M3, 갤럭시북4 프로
+	Segment
+	타겟 고객·용도
+	SG (SG001~)
+	id, class, name, 설명, cypher
+	게이밍, 휴대용/사무, 전문가용
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	SUBCATEGORY_OF
+	Category → Category
+	하위 카테고리임
+	소분류 → 중분류 → 대분류 위계 연결
+	IN_CATEGORY
+	Product → Category
+	해당 카테고리에 속함
+	제품의 가장 세부적인 소분류와 연결
+	MAKES
+	Brand → Product
+	제품을 제조·판매함
+	공식 제조 브랜드
+	TARGETS
+	Product → Segment
+	타겟 용도/고객층
+	공식 마케팅에서 강조하는 주력 용도
+	COMPETES_WITH
+	Product → Product
+	직접 경쟁 제품임
+	동일 소분류·유사 가격대 경쟁 모델
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	카테고리 단계
+	Category 시트의 '단계' 컬럼에 반드시 '대분류', '중분류', '소분류' 중 하나로 기재.
+	가격 표기
+	출고가는 숫자만(단위: 만원, 예: 159) 입력해 추후 통계 분석(평균/비교)이 가능하게 함.
+	위계 방향
+	SUBCATEGORY_OF는 반드시 '작은 분류(자식) → 큰 분류(부모)' 방향으로 통일(예: 노트북 → 컴퓨터).
+	Ⅴ. 구글 스프레드시트 작성 예시
+▶ 시트명: Category (노드 시트 예시 — 위계를 하나의 시트에!)
+id
+	class
+	name
+	단계
+	설명
+	cypher
+	CT001
+	Category
+	컴퓨터
+	대분류
+	PC 및 노트북 전반을 포괄하는 최상위 분류
+	MERGE (:Category{gid:'CT001', class:'Category', name:'컴퓨터', level:'대분류'})
+	CT002
+	Category
+	노트북
+	중분류
+	휴대 가능한 개인용 컴퓨터
+	MERGE (:Category{gid:'CT002', class:'Category', name:'노트북', level:'중분류'})
+	CT003
+	Category
+	초경량노트북
+	소분류
+	무게 1.3kg 이하 휴대성 중심 노트북
+	MERGE (:Category{gid:'CT003', class:'Category', name:'초경량노트북', level:'소분류'})
+	▶ 시트명: Product (노드 시트 예시)
+id
+	class
+	name
+	출고가(만원)
+	출시연도
+	설명
+	cypher
+	PR001
+	Product
+	맥북에어 13 M3
+	159
+	2024
+	애플의 주력 휴대용 노트북
+	MERGE (:Product{gid:'PR001', class:'Product', name:'맥북에어 13 M3', price:159, year:2024})
+	PR002
+	Product
+	LG 그램 프로
+	210
+	2024
+	LG전자의 초경량 대화면 주력 노트북
+	MERGE (:Product{gid:'PR002', class:'Product', name:'LG 그램 프로', price:210, year:2024})
+	▶ 시트명: edge_all (통합 관계 시트 예시)
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	cypher
+	CT002
+	Category
+	노트북
+	SUBCATEGORY_OF
+	CT001
+	Category
+	컴퓨터
+	MATCH (s{gid:'CT002'}) MATCH (t{gid:'CT001'}) MERGE (s)-[:SUBCATEGORY_OF]->(t)
+	CT003
+	Category
+	초경량노트북
+	SUBCATEGORY_OF
+	CT002
+	Category
+	노트북
+	MATCH (s{gid:'CT003'}) MATCH (t{gid:'CT002'}) MERGE (s)-[:SUBCATEGORY_OF]->(t)
+	PR001
+	Product
+	맥북에어 13 M3
+	IN_CATEGORY
+	CT003
+	Category
+	초경량노트북
+	MATCH (s{gid:'PR001'}) MATCH (t{gid:'CT003'}) MERGE (s)-[:IN_CATEGORY]->(t)
+	BR001
+	Brand
+	애플
+	MAKES
+	PR001
+	Product
+	맥북에어 13 M3
+	MATCH (s{gid:'BR001'}) MATCH (t{gid:'PR001'}) MERGE (s)-[:MAKES]->(t)
+	PR001
+	Product
+	맥북에어 13 M3
+	COMPETES_WITH
+	PR002
+	Product
+	LG 그램 프로
+	MATCH (s{gid:'PR001'}) MATCH (t{gid:'PR002'}) MERGE (s)-[:COMPETES_WITH]->(t)
+	
+
+
+
+범용 LLM 생태계 온톨로지 설계 초안
+범용 대규모 언어 모델(LLM) 생태계에서 고객이 선택할 수 있는 제품과 기업이 선택할 수 있는 공급사를 함께 살펴본다. 고객의 문제에서 출발해 제품의 기능, 필요한 자원, 그 자원을 통제하는 기업까지 연결한다.
+핵심 연구 질문
+산업 내 미시 권력   어떤 기업이 핵심 자원의 가격이나 접근 조건을 바꿀 수 있는가? 거래 상대가 그 조건을 거절하기 어려운 이유는 무엇인가?
+제품 지형   고객과 업무에 따라 어떤 제품이 경쟁하거나 서로를 보완하는가? 기능, 고객층, 기술 기반을 각각 기준으로 삼으면 제품 군집이 어떻게 달라지는가?
+온톨로지의 여덟 가지 클래스
+클래스
+	범용 LLM 생태계의 예
+	기록할 관계
+	기업
+	모델 공급사, 제품 운영사
+	제품을 제공하고 자원을 통제한다.
+	제품
+	대화형 비서, 코딩 도구
+	기능을 제공하고 자원을 사용한다.
+	고객
+	개인 사용자, 기업 개발팀
+	문제를 해결하기 위해 제품을 쓴다.
+	이해관계자
+	외부 개발자, 유통 파트너
+	제품을 확장하거나 유통한다.
+	자원
+	모델, API, 연산 인프라
+	제품의 특정 기능을 지원한다.
+	기능
+	코드 생성, 문서 검색
+	고객 문제를 해결하는 데 쓰인다.
+	고객 문제
+	코드 검토 시간 단축
+	여러 제품이 같은 문제를 해결한다.
+	시장
+	개발 지원 도구 시장
+	고객과 대체 가능한 제품을 묶는다.
+	관계를 연결하는 방법
+기업 개발팀이 코드 검토 시간을 줄이려고 코딩 도구를 사용한다고 가정한다. 이 도구의 오류 탐지 기능이 외부 모델 API를 호출한다면, 해당 API의 공급 조건을 누가 정하는지 추적한다.
+한 기업이 모델 공급사이자 제품 운영사일 수 있다. 기업은 한 번만 등록하고 각 거래에서 맡는 역할을 구분한다. 모델은 자원의 하위 유형으로 둔다.
+기업의 의존 관계와 제품 지형 분석
+1. 기업 간 의존성은 언제 권력으로 이어지는가?
+기업 A가 기업 B의 자원을 잃었을 때 중단되는 기능과 복구에 필요한 시간·비용을 기록한다. 반대로 B가 A를 잃었을 때 다른 고객으로 대체할 수 있는지도 조사한다.
+의존 요인
+	확인할 내용
+	인프라와 기술
+	연산 자원이나 모델 API가 중단되면 어떤 기능이 멈추는가?
+	데이터와 표준
+	데이터 접근권은 누구에게 있으며 다른 형식으로 옮길 수 있는가?
+	유통과 생태계
+	누가 고객 접점과 개발자 연동 조건을 결정하는가?
+	전환 비용
+	공급사를 바꾸려면 개발, 평가, 재교육에 얼마나 드는가?
+	탐색 지표와 해석
+D(A, B)를 A가 B에 의존하는 정도로 정의한다. 양방향을 같은 척도로 측정할 수 있을 때, B의 A에 대한 순의존 우위를 P(B, A) = D(A, B) − D(B, A)로 계산한다.
+양수이면 A가 B에 더 의존한다. 실제 협상력은 B의 조건 변경 권한과 A의 대안까지 확인해 판단한다. 근거가 부족한 값은 미확인으로 남긴다.
+2. 어떤 제품이 어느 시장에서 경쟁하는가?
+고객군, 해결할 문제, 기능, 공통 기술 기반을 각각 비교한다. 제품 쌍마다 대체, 보완, 연동, 동시 사용 관계를 구분하고 어떤 업무에서 성립하는지 기록한다.
+가상 사례
+	제품 관계에 대한 해석
+	코드 오류 설명
+	대화형 비서와 코딩 도구가 같은 질문에 답할 수 있다면 대체 후보다.
+	수정안 검토와 적용
+	비서로 수정안을 검토하고 코딩 도구로 적용한다면 두 제품은 이 업무에서 서로 보완한다.
+	예상 결과물과 검증
+기업 의존 관계도   핵심 자원의 통제자와 대체 경로를 표시해 병목, 공급 중단 위험, 진입장벽을 찾는다. 경쟁 제품도 같은 모델에 의존하면 공통 위험이 남는다.
+제품 관계도   기준별로 군집과 시장 경계를 비교해 잠재 경쟁자와 제휴 후보를 찾는다. 제품이 드문 영역은 고객 수요를 확인한 뒤 시장 기회로 평가한다.
+
+
+[정상호 · 관광컨벤션학과] 『마담 보바리』의 문학관광 지식 그래프 구축
+※ 예시 내용은 참고 후 본인 데이터에 맞게 수정하고, 새 구글 시트에 클래스별 탭 + edge_all 탭으로 옮겨 작성하세요.
+
+
+항목
+	내용
+	이름 (학과)
+	정상호 (관광컨벤션학과)
+	프로젝트명
+	『마담 보바리』의 문학관광 지식 그래프 구축과 장소의 서사적 중요성 분석 
+	작성일
+	Date
+	주요 참고 자료
+	멜론/써클차트, 위키백과/나무위키, 기획사 공식 프로필, 음악 평론 기사
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	『마담 보바리』에서 주요 장소는 인물과 사건의 관계망에서 어떠한 서사적 중심성을 갖는가? 
+	장소 → 관련 사건 → 참여 인물 → 다른 사건 
+	장소별 네트워크 중심성 및 서사적 역할 
+	2
+	장소별 원문 출현 빈도와 서사적 중심성은 일치하는가? 
+	장소 → 원문 출현 근거 / 장소 → 관련 사건 → 참여 인물 
+	출현 빈도와 중심성의 비교 및 유형화 
+	3
+	인물·사건·장소의 다단계 관계를 활용하여 문학관광 자원과 서사 기반 관광 경로를 어떻게 도출할 수 있는가? 
+	인물 → 참여 사건 → 발생 장소 → 후속 사건 → 다음 장소 
+	문학관광 자원 분류 및 테마 경로 제안 
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	① 『마담 보바리』 원문에서 확인할 수 있는 주요 인물, 장소, 사건
+② 인물·장소·사건 간 관계를 원문 근거로 확인할 수 있는 개체
+③ 사건의 발생 장소, 인물의 이동 및 장소 간 연결을 분석할 수 있는 정보
+④ 문학관광 자원으로서 서사적 의미를 검토할 수 있는 실제 지명 및 작품 속 공간
+⑤ 원문 근거와 출처를 추적할 수 있는 데이터
+
+
+	제외 기준
+	① 원문에서 확인되지 않는 인물·장소·사건 및 관계
+② 연구자의 추측만으로 설정한 장소 이동 및 사건 연결
+③ 동일한 개체의 중복 등록 및 표기 차이로 인한 중복 데이터
+④ 작품과의 직접적인 관련성이 확인되지 않는 현대 관광시설 및 관광정보
+⑤ 실제 지리적 위치가 확인되지 않았음에도 임의로 좌표를 부여한 장소
+
+
+	목표 분량
+	주요 인물·장소·사건을 중심으로 약 40~50개 개체, 관계 약 60~80개를 파일럿 구축 대상으로 설정한다. 분석 대상은 작품 전체 3부 35개 장으로 하되, 실제 원문 근거를 확인할 수 있는 관계만 최종 데이터에 포함한다 
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Person 
+	작품에 등장하는 인물 
+	PER 
+	person_id, name, original_name, role, description 
+	Emma Bovary, Charles Bovary, Léon Dupuis, Rodolphe Boulanger 
+	Place 
+	작품에 등장하는 지리적 장소 및 서사 공간 
+	PLC 
+	place_id, name, original_name, place_type, reality_status, geographic_location 
+	Tostes, Yonville, Rouen, La Vaubyessard, Rouen Cathedral 
+	Event 
+	작품의 서사를 구성하는 주요 사건 
+	EVT 
+	event_id, event_name, chapter, part, event_description, sequence 
+	Vaubyessard 무도회, 루앙 극장 방문, 루앙 대성당 만남 
+	Evidence 
+	개체와 관계를 입증하는 원문 근거 
+	EVD 
+	evidence_id, source_url, part, chapter, passage, paragraph_number, verification_status 
+	Part III Chapter I의 루앙 대성당 장면 
+	Theme 
+	작품의 사건과 장소를 해석하는 핵심 주제 
+	THM 
+	theme_id, theme_name, theme_category, interpretation, analytical_basis 
+	욕망, 소비, 계층 갈등, 도시 경험, 비극 
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	PARTICIPATES_IN 
+	Person → Event 
+	인물이 특정 사건에 참여함 
+	원문에서 해당 인물의 사건 참여가 확인되는 경우 
+	INTERACTS_WITH 
+	Person → Person 
+	두 인물이 상호작용하거나 관계를 형성함 
+	대화, 만남, 애정, 갈등 등 인물 간 직접적인 상호작용이 확인되는 경우 
+	OCCURS_AT 
+	Event → Place 
+	사건이 특정 장소에서 발생함 
+	원문에서 사건 발생 장소를 확인할 수 있는 경우 
+	STARTS_AT 
+	Event → Place 
+	인물의 이동 사건이 시작되는 장소 
+	이동 사건의 출발 장소가 원문에 명시된 경우 
+	ENDS_AT 
+	Event → Place 
+	인물의 이동 사건이 도착하는 장소 
+	이동 사건의 도착 장소가 원문에 명시된 경우 
+	PRECEDES 
+	Event → Event 
+	한 사건이 다른 사건보다 먼저 발생함 
+	작품의 장·문맥·시간적 표현을 통해 사건의 선후관계가 확인되는 경우 
+	MENTIONED_IN 
+	Place → Evidence 
+	특정 장소가 원문 근거에 언급됨 
+	해당 근거 구간에서 장소명이 실제로 확인되는 경우 
+	PARTICIPANT_MENTIONED_IN 
+	Person → Evidence 
+	특정 인물이 원문 근거에 언급됨 
+	해당 근거 구간에서 인물의 이름 또는 명확한 지칭이 확인되는 경우 
+	EVENT_DOCUMENTED_IN 
+	Event → Evidence 
+	특정 사건이 원문 근거로 확인됨 
+	해당 근거 구간이 사건의 발생 또는 전개를 뒷받침하는 경우 
+	SUPPORTED_BY 
+	Event → Evidence 
+	사건의 사실적 관계를 입증하는 근거 
+	사건과 관련된 관계를 직접 뒷받침하는 원문 구절이 존재하는 경우 
+	ASSOCIATED_WITH 
+	Place → Theme 
+	장소가 특정 문학적 주제와 연관됨 
+	원문 근거를 바탕으로 연구자가 주제와의 연관성을 해석한 경우 
+	INTERPRETED_AS 
+	Event → Theme 
+	사건을 특정 문학적 주제로 해석함 
+	사건의 내용과 맥락을 바탕으로 주제적 의미를 부여할 수 있는 경우 
+	HAS_REAL_WORLD_CORRESPONDENCE 
+	Place → Place 
+	작품 속 장소와 현실의 대응 장소를 연결함 
+	문헌 및 지리적 자료를 통해 동일 장소 또는 대응 관계가 확인되는 경우 
+	HAS_MENTION_FREQUENCY 
+	Place → Evidence 
+	장소의 원문 출현 빈도 분석 근거를 연결함 
+	장소명 출현 기록과 빈도 산출 자료가 확보된 경우 
+	LOCATED_WITHIN 
+	Place → Place 
+	특정 장소가 다른 지리적 공간에 위치함 
+	실제 지리적 위치 관계가 신뢰할 수 있는 자료로 확인되는 경우 
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	표기
+	
+
+	세대 기준
+	
+
+	출처
+	
+
+	
+
+Ⅵ. 적재와 검증 
+  
+
+핵심 질문 1 
+『마담 보바리』에서 주요 장소는 인물과 사건의 관계망에서 어떠한 서사적 중심성을 갖는가? 
+	  
+MATCH (person)-[participation:PARTICIPATES_IN]->(event)-[occurrence:OCCURS_AT]->(place)
+WHERE person.gid STARTS WITH 'PER'
+  AND event.gid STARTS WITH 'EVT'
+  AND place.gid STARTS WITH 'PLC'
+RETURN person, participation, event, occurrence, place;
+
+현재 조회 결과에서 확인되는 주요 특징은 다음과 같습니다.
+첫째, 용빌 라바예는 작품의 주요 생활 공간입니다.
+용빌 도착과 농업박람회 및 로돌프의 구애 사건이 연결되어 있습니다. 따라서 엠마의 새로운 생활과 인물 관계가 형성되는 공간으로 해석할 수 있습니다.
+둘째, 루앙은 반복적인 관계 형성의 공간입니다.
+극장에서의 엠마와 레옹의 재회, 루앙에서의 정기적 만남이 연결됩니다. 따라서 루앙은 인물 관계의 변화와 반복적인 공간 이동을 분석하는 데 중요한 장소입니다.
+셋째, 라 위셰트는 특정 인물 관계와 사건이 집중되는 공간입니다.
+엠마의 라 위셰트 방문과 로돌프에게 도움을 요청하는 사건이 연결됩니다. 출현 빈도와 별개로 서사적 기능을 살펴볼 필요가 있습니다.
+넷째, 보바리 부부의 집은 비극적 사건이 집중되는 서사적 미시공간입니다.
+채무 집행과 재산 압류, 엠마의 중독과 죽음이 연결되어 있습니다. 현실의 관광지와 구별되는 서사적 공간으로 분류해야 합니다.
+핵심 질문 2
+장소별 원문 출현 빈도와 서사적 중심성은 일치하는가? 
+	  
+
+  
+
+논문 기획서에는 다음과 같이 정리할 수 있습니다.
+가상 시뮬레이션 자료를 활용하여 장소별 출현 빈도와 사건 연결 수 간의 관계를 분석하였다. 분석 결과 두 지표 사이에는 양의 순위상관이 나타났으나, 개별 장소의 순위에서는 차이가 확인되었다. 특히 루앙은 상대적으로 높은 출현 빈도에 비해 사건 연결 수가 낮았으며, 라 위셰트는 상대적으로 낮은 출현 빈도에도 불구하고 여러 주요 사건과 연결되었다. 이는 장소의 텍스트상 반복성과 서사적 중요성이 반드시 일치하지 않을 수 있다는 가능성을 보여준다.
+
+
+
+MATCH (p)
+WHERE p.gid STARTS WITH 'PLC'
+
+
+CALL {
+    WITH p
+    MATCH (e)-[:OCCURS_AT]->(p)
+    WHERE e.gid STARTS WITH 'EVT'
+    RETURN count(DISTINCT e) AS event_count
+}
+
+
+OPTIONAL MATCH (event)-[r:OCCURS_AT]->(p)
+WHERE event.gid STARTS WITH 'EVT'
+
+
+RETURN
+    p,
+    r,
+    event,
+    p.simulated_mention_count AS simulated_frequency,
+    event_count
+ORDER BY simulated_frequency DESC;
+
+
+
+
+
+핵심 질문 3
+인물·사건·장소의 다단계 관계를 활용하여 문학관광 자원과 서사 기반 관광 경로를 어떻게 도출할 수 있는가? 
+	
+MATCH (person)-[r1:PARTICIPATES_IN]->(event)
+WHERE person.gid STARTS WITH 'PER'
+  AND event.gid STARTS WITH 'EVT'
+
+
+OPTIONAL MATCH (event)-[r2:OCCURS_AT]->(place)
+WHERE place.gid STARTS WITH 'PLC'
+
+
+OPTIONAL MATCH (place)-[r3:ASSOCIATED_WITH]->(theme)
+WHERE theme.gid STARTS WITH 'THM'
+
+
+RETURN
+    person, r1,
+    event, r2,
+    place, r3,
+    theme;
+인물·사건·장소·주제 간 다단계 관계를 활용하여 문학관광 자원 후보를 도출하였다. 장소와 주요 사건의 연결 관계를 통해 작품의 서사적 공간을 식별하고, 인물의 사건 참여 관계를 결합하여 장소별 서사적 기능을 파악하였다. 또한 장소와 주제 간의 해석적 관계를 활용하여 문학관광 콘텐츠의 주제적 방향을 구분하였다. 이를 바탕으로 현실 대응이 확인되는 장소는 현장 방문형 문학관광 자원으로, 현실 대응이 불확실한 장소는 디지털 문학지도 및 서사 해설 콘텐츠로 구분하는 방법을 제안하였다. 사건 간 선후관계는 서사 기반 관광 경로를 구성하는 데 활용할 수 있다. 
+  
+
+[정수연 · 식물생명과학과] 중소극장 뮤지컬
+※ 예시 내용은 참고 후 본인 데이터에 맞게 수정하고, 새 구글 시트에 클래스별 탭 + edge_all 탭으로 옮겨 작성하세요.
+
+
+항목
+	내용
+	이름 (학과)
+	정수연(식물생명과학과)
+	프로젝트명
+	중소극장 뮤지컬의 관객신뢰 가능성과 시장 지속 가능성에 대한 분석
+	작성일
+	2026년 12월 23일
+	주요 참고 자료
+	기획사 공식 사이트, 위키백과/나무위키, 실제 소비자들의 sns
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	비슷한 실질 좌석 수를 가진 중소극장 작품들에서, 티켓 가격대 구성과 객석 등급 차이를 어떻게 다르게 두는가? 
+	(작품)-STAGE-AT→(공연장), (작품)-HAS_TIER→(객석등급), (제작사)-PRODUCED→(작품)
+	좌석수 구간별 작품, 등급, 가격 대 매트릭스
+	2
+	가격 정책 조합이 같은 작품끼리 묶으면 어떤 기획사 및 극장 패턴이 보이는가?
+	(작품)-HAS_TIER→(객석등급)← HAS_TIER-(작품),
+(제작사)-PRODUCED→(작품)-STAGE_AT→(공연장)
+	가격 조합 클러스터별 제작사, 극장 군집도
+	3
+	같은 중소극장이라도 좌석 등급을 나눈 작품이 단일가 작품보다 티켓판매율이 높아지는가?
+	(객석등급_다등급)-STAGED_AT→(공연장)←STAGED_AT-(객석등급_단일가)
+(작품)-USES_STRAGTEGY→(가격정책)
+	동일 극장 내 다등급 VS 단일가 판매율 비교표
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	2025년 대학로 100~500석 공연 10
+	제외 기준
+	대극장
+	목표 분량
+	노드 약 40~50개 / 관계(edge_all) 약 70~100개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Show
+	작품
+	S (S001~)
+	id, class, showname, 극장, 실질좌석수, 객석 점유율, 설명
+	긴긴밤, 홍련, 팬레터
+	Company
+	기획사
+	C (C001~)
+	id, class, name, 설명(제작 성향)
+	쇼노트, 컴퍼니 연작
+	Price
+	객석 정가 등급
+	P (P001~)
+	id, class, name, 등급 방식, 기준 정가, 
+	전선 단일가, 등급제
+	Deal
+	가격정책
+(MD, 할인 등)
+	D (D001~)
+	id, class, name, 정책 유형, 조건 내용
+	정가 상향, 잔여석 할인, OST MD
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	PRODUCED
+	Company -> Show
+	작품을 제작함
+	공식 주 제작사/기획사
+	STAGED_AT
+	Show -> Price
+	공연장에서 상연됨
+	해당 시즌 기준 주요 중소극장
+	HAS_TIER
+	Show -> Tier
+	객석 등급 가격대를 가짐
+	예매처 공지 기준 VIP R S A 또는 단일등급 등 등급 구성
+	USES_STRATEGY
+	Price -> Deal
+	가격 판매 전략을 적용함
+	단일가/다등급 운영, 패키지 및 할인 등 정 
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	표기
+	공식 한글/영문 표기 통일(예: '방탄소년단'으로 통일, 'BTS' 혼용 금지).
+	세대 기준
+	1세대(1996~2002), 2세대(2003~2011), 3세대(2012~2017), 4세대(2018~2022), 5세대(2023~) 등 본인 기준을 미리 고정.
+	출처
+	INFLUENCED 같은 관계는 헷갈리면 설명이나 note 열에 기사 출처를 짧게 기록.
+	질의 확인
+[질의 1] 비슷한 실질 좌석 수(300~500석)를 가진 작품들은 티켓 가격대와 객석 등급을 어떻게 다르게 두는가? 
+MATCH p = (s:Show)-[:STAGED_AT]->(v:Venue)
+WHERE v.seats >= 300 AND v.seats <= 500
+OPTIONAL MATCH p_tier = (s)-[:HAS_PRICE_TIER]->(:PriceTier)
+OPTIONAL MATCH p_deal = (s)-[:OFFERS_DEAL]->(:Deal)
+OPTIONAL MATCH p_comp = (c:Company)-[:PRODUCED]->(s)
+RETURN p, p_tier, p_deal, p_comp;
+
+
+
+
+  
+
+300~500석 규모 공연장에 올라간 세 작품은 모두 단일가 대신 등급제 객석 구조를 채택하고 있습니다.
+달의항구_2025는 R석, S석, A석의 3단계 등급으로 나뉘어 세 작품 중 등급 세분화가 가장 큽니다.
+별빛서점_2025와 붉은편지_2025는 R석과 S석의 2단계 등급 구조를 사용합니다.
+달의항구_2025와 붉은편지_2025는 같은 공연장인 예시씨어터에 연결되어 있지만, 등급 수와 연결된 프로모션 유형은 서로 다릅니다.
+
+
+예시컴퍼니 가람은 별빛서점_2025와 붉은편지_2025를 함께 제작했지만, 작품별로 다른 할인 및 부가상품 조합을 연결했습니다.
+달의항구_2025와 별빛서점_2025는 재관람할인, 정가상향, OST·MD패키지와 함께 연결되어 정가 방어 및 부가 수익 구조를 띱니다.
+붉은편지_2025는 잔여석할인과 학생할인만 연결되어 있어 좌석 소진 중심의 프로모션 구성을 보입니다.
+그래프 화면만으로는 등급별 실제 가격과 할인율 수치가 표시되지 않아 가격대 폭이나 할인 강도는 확인할 수 없습니다.
+
+
+[질의 2] 정가를 올린 작품과 할인·MD로 보완한 작품은 재공연 여부와 점유율이 어떻게 다른가? 
+MATCH p = (s:Show)-[r:OFFERS_DEAL]->(d:Deal)
+WHERE d.name = '정가상향' OR d.type IN ['할인', 'MD']
+OPTIONAL MATCH p_venue = (s)-[:STAGED_AT]->(:Venue)
+OPTIONAL MATCH p_comp = (c:Company)-[:PRODUCED]->(s)
+RETURN p, p_venue, p_comp;
+
+
+
+
+
+
+  
+
+1. 알 수 있는 것
+* 정가상향에 연결된 작품은 달의항구_2025와 별빛서점_2025이며, 두 작품 모두 OST·MD패키지 및 재관람할인과 함께 연결되어 있습니다.
+* 할인·MD 보완 중심 작품은 작은기적_2025, 겨울정원_2025, 붉은편지_2025로, 정가상향 연결 없이 프로모션 노드에 묶여 있습니다.
+* 작은기적_2025는 재관람할인과 조기예매할인에 연결되어 있고, 겨울정원_2025는 조기예매할인·학생할인·잔여석할인에, 붉은편지_2025는 학생할인·잔여석할인에 연결되어 있습니다.
+* 재관람할인은 정가상향 병행 작품(달의항구_2025, 별빛서점_2025)과 할인 보완 재공연작(작은기적_2025)을 잇는 공통 프로모션 노드입니다.
+* 원본 속성 기준 정가상향 병행 작품은 재공연(Y) 및 높은 점유율(91%, 88%)을 보이며, 할인 중심 작품은 재공연(79%)과 초연(72%, 64%)으로 나뉩니다.
+2. 해석 포인트
+* 가격 인상 전략은 단독 인상보다 재관람 유도와 부가상품(OST·MD패키지)을 결합하는 형태로 나타나며, 기존 관객 기반이 확보된 작품에서 활용되는 경향이 있습니다.
+* 초연 또는 수요 방어가 필요한 작품은 정가상향 대신 조기예매·학생·잔여석 할인 등 좌석 소진형 프로모션에 의존하는 구조를 보입니다.
+* 예시프로덕션 다온은 소극장 할인 중심, 예시컴퍼니 누리는 정가상향·MD 병행으로 제작사 성향이 비교적 일관되나, 예시컴퍼니 가람은 작품별로 인상·MD 축과 할인 축이 분리됩니다.
+* 예시씨어터에 연결된 달의항구_2025와 붉은편지_2025는 동일 극장이라도 재공연 여부와 프로모션 조합에 따라 점유율 격차(91% 대 64%)가 크게 발생합니다.
+* 그래프 화면만으로는 할인율과 실제 가격 수준이 드러나지 않으므로, 인과관계 단정보다는 정가상향·MD 병행과 할인 중심 운영의 공존 패턴으로 해석하는 것이 적절합니다.
+
+
+[질의 3] 좌석 등급을 나눈 작품과 단일가 작품의 객석점유율은 어떻게 다른가? 
+MATCH p = (s:Show)-[r:HAS_PRICE_TIER]->(pt:PriceTier)
+OPTIONAL MATCH p_venue = (s)-[:STAGED_AT]->(:Venue)
+OPTIONAL MATCH p_comp = (c:Company)-[:PRODUCED]->(s)
+RETURN p, p_venue, p_comp;
+
+
+  
+
+알 수 있는 것
+* 전체 5개 작품은 객석 등급 구조에 따라 등급제 그룹(달의항구_2025, 별빛서점_2025, 붉은편지_2025)과 단일가 그룹(작은기적_2025, 겨울정원_2025)으로 완전히 분리되어 연결되어 있습니다.
+* 등급제 그룹은 모두 중극장 계열(예시씨어터, 예시아트홀 1관)에 배치되어 있고, 단일가 그룹은 모두 소극장 계열(예시스테이지, 예시아트홀 2관)에 연결되어 있습니다.
+* 원본 속성 기준 객석점유율은 등급제 그룹이 64%~91%(평균 77.7%), 단일가 그룹이 72%~79%(평균 75.5%)로 평균 차이는 크지 않지만 등급제 그룹의 편차가 훨씬 큽니다.
+* 제작사별 연결을 보면 예시프로덕션 다온은 단일가 그룹(작은기적_2025, 겨울정원_2025)에만 연결되어 있고, 예시컴퍼니 누리(달의항구_2025)와 예시컴퍼니 가람(별빛서점_2025, 붉은편지_2025)은 등급제 그룹에만 연결되어 있습니다.
+* 그래프 화면만으로는 등급별·전석 가격과 객석점유율 수치가 직접 표시되지 않으므로, 가격 수준에 따른 점유율 차이는 별도 속성 값으로 확인해야 합니다.
+해석 포인트
+* 등급제와 단일가의 점유율 차이는 가격제 자체보다 극장 규모 및 작품 포지셔닝과 강하게 겹쳐 나타납니다.
+* 등급제 그룹 내부에서도 달의항구_2025(91%, 3단계)와 별빛서점_2025(88%, 2단계)는 높은 점유율을 기록한 반면 붉은편지_2025(64%, 2단계)는 낮아, 등급 세분화만으로는 흥행을 보장하지 않습니다.
+* 단일가 그룹은 소극장 환경에서 70%대 중후반의 비교적 안정적인 점유율을 유지하는 구조로 해석됩니다.
+* 제작사 성향이 가격제 선택과 맞물려 나타나므로, 향후 비교 시에는 극장 규모(좌석 수)와 재공연 여부를 통제한 상태에서 점유율 차이를 재검증하는 것이 적절합니다
+* .
+
+
+[질의 4] 제작사별로 어떤 가격·판촉 전략을 조합해 쓰는가? 
+MATCH p_comp = (c:Company)-[:PRODUCED]->(s:Show)
+OPTIONAL MATCH p_tier = (s)-[:HAS_PRICE_TIER]->(:PriceTier)
+OPTIONAL MATCH p_deal = (s)-[:OFFERS_DEAL]->(:Deal)
+OPTIONAL MATCH p_venue = (s)-[:STAGED_AT]->(:Venue)
+RETURN p_comp, p_tier, p_deal, p_venue;
+  
+
+
+
+알 수 있는 것
+* 예시컴퍼니 누리는 단일 작품(달의항구_2025)을 중극장(예시씨어터)에서 운영하며, 3단계 등급제(R·S·A석)와 정가상향·OST·MD패키지·재관람할인을 결합한 구조를 보입니다.
+* 예시컴퍼니 가람은 두 작품(별빛서점_2025, 붉은편지_2025)을 모두 중극장 계열(예시아트홀 1관, 예시씨어터)과 등급제(R·S석)로 연결했지만, 판촉 전략은 분리되어 있습니다.
+   * 별빛서점_2025는 정가상향·OST·MD패키지·재관람할인을 묶은 정가 방어·부가수익형입니다.
+   * 붉은편지_2025는 잔여석할인·학생할인만 연결된 좌석 소진형입니다.
+* 예시프로덕션 다온은 두 작품(작은기적_2025, 겨울정원_2025)을 모두 소극장 계열(예시스테이지, 예시아트홀 2관)과 전석 단일가로 연결했으며, 정가상향이나 MD 없이 할인 중심 조합을 사용합니다.
+   * 작은기적_2025는 조기예매할인·재관람할인을 묶었습니다.
+   * 겨울정원_2025는 조기예매할인·학생할인·잔여석할인을 묶었습니다.
+해석 포인트
+* 제작사별 가격·판촉 조합은 극장 규모 및 작품 포지셔닝에 따라 뚜렷하게 갈리며, 소극장 단일가 제작사(다온)는 할인 기반, 중극장 등급제 제작사(누리·가람)는 정가상향·MD 병행 또는 할인 방어 전략을 선택하는 경향이 있습니다.
+* 특히 예시컴퍼니 가람의 사례처럼 동일 제작사 내에서도 재공연·흥행 여부에 따라 인상·MD 축과 할인 축이 혼재할 수 있으므로, 제작사 성향만으로 판촉 전략을 단정하기 어렵습니다.
+* 그래프 화면에는 실제 가격(price)과 할인율(rate)이 표시되지 않으므로, 전략 간 실질 마진·객단가 차이는 속성 값으로 별도 확인해야 합니다.
+
+
+[질의 5] 초연 정가상향의 신뢰 검증: 라이선스 초연(회색도시_2025)이 정가상향과 MD를 결합할 때, 창작 초연(붉은편지_2025, 겨울정원_2025) 대비 할인 의존도(잔여석할인 유무)가 어떻게 갈리는가? 
+
+
+회색도시 누락 RE
+
+
+
+
+[윤서현 · 한문학과] 치이카와
+※ 치이카와의 특정 에피소드(예: 인어섬 편, 악몽 편, 나무열매 편 등)로 범위를 좁히면 훨씬 쉽게 완성할 수 있습니다.
+참고 기획안: (월)지식그래프DB_프로젝트_기획서
+항목
+	내용
+	이름 (학과)
+	윤서현 (한문학과)
+	프로젝트명
+	〈치이카와〉 '희로애락 하치와레' 에피소드로 본 하치와레의 내적 성장 지식그래프
+	작성일
+	2026년 12월 27일
+	주요 참고 자료
+	치이카와 원작 만화(희로애락 하치와레 에피소드, 2026. 11. 5.~12. 4. 연재분), 공식 X(트위터)
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	하치와레가 감정을 느낄 때마다 어느 분신이 사라지는가? 
+	(사건)-EVOKES→(감정)←EMBODIES-(분신)-VANISHES_IN→(사건)
+	감정·분신·소멸 사건 대응표
+	2
+	하치와레가 진짜 분노에 이른 계기는 무엇이며, 지키려 한 것은 무엇인가? 
+	(사건)-CAUSES*1..5→(분노 폭발), (사건)-THREATENS→(사물)  
+	원인 사건 경로 + 지키려 한 사물
+	3
+	분노를 터뜨린 경험은 '강해지고 싶다'는 바람과 어떻게 이어지는가? 
+	(분노 폭발)-CAUSES*1..2→(노트 장면)-REVEALS→(소원) 
+	분노에서 소원까지의 사건 경로
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	'하치와레 희로애락' 에피소드 1편의 등장인물, 주요 사건, 장소, 핵심 사물, 감정, 소원
+	제외 기준
+	선정 에피소드 밖의 단편 개그, 굿즈 정보, 성우 정보
+	목표 분량
+	노드 약 45~60개 / 관계(edge_all) 약 100~150개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Character
+	등장인물·집단
+	CH (CH001~)
+	id, class, name, 유형, 성격, 설명, cypher
+	치이카와, 하치와레, 빨치와레, 노치와레, 초치와레, 파치와레, 우사기, 시사, 갑옷, 벌레 괴물
+	Event
+	주요 사건
+	EV (EV001~)
+	id, class, name, 유형, 순서, 설명, cypher
+	(EV001~EV020 순서) 빠삐코 나누기, 분신 등장, 트럼프 놀이, 무궁화 꽃 놀이, 초치와레 소멸, 노치와레 소멸, 파치와레 소멸, 오래 함께하자는 약속, 갑옷·시사와의 만남, 카메라 발사, 벌레 괴물 퇴치, 함께 잠들기, 빨갛게 물들임, 깜빡임과 결심, 원상복구 요구, 리본 침범, 분노 폭발, 빨치와레 소멸, 노트의 소원, 친구들에게 털어놓기
+	Place
+	장소·공간
+	PL (PL001~)
+	id, class, name, 유형, 설명, cypher
+	동굴(하치와레 집), 풀밭, 큰 나무, 통나무
+	Object
+	핵심 사물·음식
+	OB (OB001~)
+	id, class, name, 유형, 설명, cypher
+	빠삐코, 카드, 카메라, 바주카, 토벌봉, 이불, 꽃병, 리본, 소면, 노트
+	Emotion
+	감정
+	EM (EM001~) 
+	id, class, name, 유형, 설명, cypher
+	기쁨, 분노, 슬픔, 즐거움, 놀람, 두려움, 당황
+	Wish 
+	소원·바람 
+	WI (WI001~)
+	id, class, name, 유형, 설명, cypher
+	강해지고 싶다, 조금이라도 오래 함께 있고 싶다, 다 같이 사진 찍고 싶다
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	FRIENDS_OF
+	Character → Character
+	친구/동료 관계
+	함께 놀기·응원·돌봄처럼 우호적 행동이 묘사됨 
+	RIVAL_OF
+	Character → Character
+	대립/적대 관계
+	싸움·위협·갈등이 묘사됨
+	PARTICIPATES_IN
+	Character → Event
+	사건에 참여함
+	해당 사건에 직접 등장·행동
+(분신이 사라지는 장면은 PARTICIPATES_IN 대신 VANISHES_IN으로만 기록)
+	CAUSES
+	Event → Event
+	사건을 유발함
+	앞 사건이 뒤 사건의 직접 원인
+	OCCURS_AT
+	Event → Place
+	장소에서 발생함
+	사건의 배경 공간
+	USES
+	Character → Object
+	사물을 사용함
+	도구를 쓰거나 음식을 먹음
+	EVOKES 
+	Event → Emotion
+	사건이 감정을 일으킴 
+	하치와레의 대사·표정에서 감정이 드러남 (고마움은 기쁨에 포함, 가벼운 짜증은 분노에서 제외)
+	EMBODIES 
+	Character → Emotion
+	분신이 감정을 상징함 
+	분신의 색·표정이 특정 감정과 대응함 
+	VANISHES_IN 
+	Character → Event
+	분신이 사라짐 
+	해당 사건에서 분신이 소멸함 
+	THREATENS 
+	Event → Object
+	사건이 소중한 사물을 위협함 
+	사물을 빼앗거나 훼손하려는 행동이 나옴 (자기 색으로 물들이기 포함)
+	REVEALS 
+	Event → Wish
+	사건이 바람을 드러냄 
+	대사·글·회상으로 바람이 직접 제시됨 
+	TRANSFORMS_INTO
+	Object → Object
+	사물이 다른 것으로 변함
+	형태가 바뀌는 장면이 나옴 (카메라→바주카, 리본→소면)
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	표기
+	한국어 공식 번역명 기준으로 통일(예: 치이카와, 하치와레, 우사기). 분신은 색상에 따라 임의로 명명(빨치와레=분노, 노치와레=기쁨, 초치와레=즐거움, 파치와레=슬픔)
+	사건 순서
+	Event 시트의 '순서' 컬럼에 1, 2, 3... 숫자를 적어 시간 흐름을 파악하기 쉽게 함.
+	방향성
+	CAUSES는 반드시 '원인 사건 → 결과 사건' 방향으로만 연결.
+	Ⅴ. 구글 스프레드시트 작성 예시
+▶ 시트명: Character (노드 시트 예시)
+id
+	class
+	name
+	유형
+	성격
+	설명
+	cypher
+	CH001
+	Character
+	치이카와
+	주연
+	소심함·다정함
+	작고 흰 주인공. 위기 상황에서 용기를 냄
+	MERGE (:Character{gid:'CH001', class:'Character', name:'치이카와', type:'주연'})
+	CH002
+	Character
+	하치와레
+	주연
+	긍정적·친절함
+	분신들과 지내며 감정을 겪는 중심인물 
+	MERGE (:Character{gid:'CH002', class:'Character', name:'하치와레', type:'주연'})
+	CH003 
+	Character 
+	빨치와레 
+	분신
+	뚱한 표정·자기 색을 고집함 
+	분노를 상징하며 마지막까지 남아 주변을 빨갛게 물들임
+	MERGE (:Character{gid:'CH003', class:'Character', name:'치와레', type:'분신'})
+	▶ 시트명: Event (노드 시트 예시)
+id
+	class
+	name
+	유형
+	순서
+	설명
+	cypher
+	EV001
+	Event
+	빠삐코나누기
+	계기
+	1
+	하치와레가 5개들이 빠삐코를 가져와 나눔 
+	MERGE (:Event{gid:'EV001', class:'Event', name:'빠삐코나누', type:'계기', order:1})
+	EV002
+	Event
+	분신등장
+	발생
+	2
+	색이 다른 하치와레 4명이 나타남 
+	MERGE (:Event{gid:'EV002', class:'Event', name:'분신등장', type:'발', order:2})
+	EV017
+	Event
+	분노폭발
+	절정
+	17
+	소중한 리본을 돌려 달라며 크게 화를 
+	MERGE (:Event{gid:'EV017', class:'Event', name:'분노폭발', type:'절정', order:17})
+	▶ 시트명: edge_all (통합 관계 시트 예시)
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	cypher
+	EV001
+	Event
+	빠삐코나누기
+	CAUSES
+	EV002
+	Event
+	분신등장
+	MATCH (s{gid:'EV001'}) MATCH (t{gid:'EV002'}) MERGE (s)-[:CAUSES]->(t)
+	CH002
+	Character
+	하치와레
+	FRIENDS_OF
+	CH003
+	Character
+	빨치와레
+	MATCH (s{gid:'CH002'}) MATCH (t{gid:'CH003'}) MERGE (s)-[:FRIENDS_OF]->(t)
+	CH002
+	Character
+	하치와레
+	RIVAL_OF
+	CH003
+	Character
+	빨치와레
+	MATCH (s{gid:'CH001'}) MATCH (t{gid:'CH003'}) MERGE (s)-[:RIVAL_OF]->(t)
+	EV017
+	Event
+	분노폭발
+	EVOKES
+	EM002
+	Emotion
+	분노
+	MATCH (s{gid:'EV017'}) MATCH (t{gid:'EM002'}) MERGE (s)-[:EVOKES]->(t)
+	
+
+[최준] 북극항로 연료비 분석을 위한 공통 의미 모형 설계와 검증
+논문의 연료 소비량과 DB의 연료 소비량을 같은 계산에 써도 될까? 원문 정의와 연구실의 공통 정의를 따로 기록하고, 같은 연료비 함수에 직접 넣을 값, 환산할 값, 사용할 수 없는 값을 구별한다.
+참고: https://wikidocs.net/334750 
+https://orbis.stanford.edu 
+
+
+항목
+	내용
+	이름 (학과)
+	최준(산업공학과)
+	프로젝트명
+	북극항로 경제성 분석을 위한 공통 의미 모형 설계 및 검증 — 논문·가상 DB·계산 함수를 연결한 연료비 사례
+	작성일
+	2026. 12. 23. 작성   /   2026. 12. 24. 개정
+	주요 참고 자료
+	Li et al. (2023), Cost–Benefit Analysis of a Trans-Arctic Alternative Route to the Suez Canal: A Method Based on High-Fidelity Ship Performance, Weather, and Ice Forecast Models. Journal of Marine Science and Engineering, 11(4), 711. §5 도입부와 §5.1~5.4, 표 6~10. https://doi.org/10.3390/jmse11040711
+	Ⅰ. 역량 질문과 예상 답변
+No.
+	역량 질문 (CQ)
+	그래프에서 따라갈 경로
+	기대하는 답
+	1
+	논문의 항해당 평균 소비량과 같은 뜻을 가진 DB 필드는 무엇인가? 이름이 같은 일일 소비량도 쓸 수 있는가?
+	원문 변수 → 공통 변수 ← DB 필드. 일일량은 별도 공통 변수로 추적
+	t와 kg은 범위가 같으면 환산 가능. t/day는 직접 연결 불가
+	2
+	논문의 연료비 산식을 구현할 함수는 무엇이며, 각 인수에 어느 필드를 어떤 단위로 넣어야 하는가?
+	원문 산식 → 공통 산정 방법 ← 함수. 공통 산정 방법 → 공통 변수 ← DB 필드
+	함수명, 인수별 필드·환산식, 결과 단위와 원문 근거
+	3
+	항해당 평균량 필드가 사라지면 어떤 입력과 조건이 있어야 같은 함수를 계속 쓸 수 있는가?
+	연료비 산정 → 필수 변수 ← 대체 산정 방법 → 입력·전제
+	조건 충족 시 대체 경로와 결과, 미충족 시 누락값 또는 보류 사유
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	분석 사례
+	Li 외(2023) §5.2와 표 7·10의 2018년 7월 북극항로 모의 항해를 사용한다. 쇄빙지원을 가정한 양방향 항해의 평균 연료비가 대상이다. 단일 항해의 실측값과 구분한다.
+	검증 범위
+	논문에 없는 DB 필드·함수·일일량 사례는 모두 가상이다. 실제 연구실 시스템과의 호환성, 쇄빙지원 의무, 다수 논문으로의 일반화는 후속 검증 대상으로 둔다.
+	산출물
+	논문 1편, 비용 1종, 공통 산정 방법 2개, 가상 필드 4개, 함수 1개를 노드·관계 시트에 등록한다. Neo4j에서 CQ별 경로를 조회하고 네 가지 입력 사례의 예상값과 실행 결과를 대조한다.
+	Ⅲ. 온톨로지 설계와 매핑 기준
+1) 노드 시트는 아래 다섯 묶음으로 구성한다. 각 행의 class로 출처·공통 모형·구현을 구별한다. id는 전체에서 고유하며 Neo4j에서는 gid로 쓴다.
+시트
+	클래스
+	ID 예
+	주요 속성
+	역할과 예시
+	출처
+	Paper
+	P1
+	doi, year
+	논문과 근거 위치
+	변수
+	SourceVariable / CommonVariable
+	S1 / V1
+	unit, scope, definition
+	원문 소비량 / 공통 평균량
+	산정
+	SourceMethod / CommonMethod
+	A1 / M1
+	formula, source, condition
+	원문 산식 / 공통 산정 절차
+	비용
+	CostItem
+	C1
+	unit, scope
+	항해당 평균 연료비
+	구현
+	DatabaseField / Function
+	D1 / F1
+	field, unit 또는 signature
+	가상 DB 필드 / 계산 함수
+	2) 관계 시트 edge_all. 화살표는 저장 방향이다. 역량 질문에 답할 때는 반대 방향으로도 조회한다.
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	DESCRIBES
+	Paper → SourceMethod
+	원문 근거
+	P1 → A1에 §5.2와 표 7·10을 기록한다.
+	REQUIRES
+	산정 방법 → 변수
+	필수 입력
+	원문은 원문 변수, 공통 방법은 공통 변수에 연결한다. arg에 인수명을 둔다.
+	PRODUCES
+	공통 방법 → 변수 또는 비용
+	산출
+	M1은 연료비, M2는 항해당 평균량을 산출한다.
+	MAPS_TO
+	원문 변수 또는 DB 필드 → 공통 변수
+	의미 대응
+	정의와 범위를 대조해 승인한 연결만 저장한다. factor는 표준 단위로 바꾸는 배수다.
+	CORRESPONDS_TO
+	원문 방법 → 공통 방법
+	산식 대응
+	입출력, 단위, 가정이 맞는지 확인하고 해석 근거를 남긴다.
+	IMPLEMENTS
+	함수 → 공통 방법
+	구현 연결
+	함수 인수명·단위와 반환값이 공통 방법의 명세에 맞아야 한다.
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	원문과 해석
+	원문 명칭·정의·근거 위치는 출처별로 보존한다. 공통 변수는 물리량, 대상 항해 집합, 집계 방식, 표준 단위로 정의한다. 표의 짧은 한글명은 설명용이다. 매핑 판단과 근거는 따로 기록한다.
+	매핑 판정
+	범위가 같고 단위가 같으면 factor=1, kg에서 t로 바꾸면 0.001이다. 일일량은 별도 개념으로 등록한다. 정의가 불명확하면 후보와 보류 사유만 남기고 계산 경로에서 제외한다.
+	사례와 전제
+	사례 J18N의 값은 시험 입력표에 case_id와 필드 ID로 보관한다. 논문 보고값, 가상 입력, 재계산값을 구분한다. 가정은 해당 방법의 condition에 기록한다. 누락을 0으로 처리하지 않는다.
+	Ⅴ. 구글 스프레드시트 작성 예시
+① 산정 시트. 논문에서 읽어 낸 계산과 공통 계산의 인수 명세를 구별한다. 금액은 천 USD로 표시한다.
+id
+	class
+	name
+	formula
+	source
+	설명
+	cypher
+	A1
+	SourceMethod
+	논문 연료비
+	평균량×단가/1000
+	§5.2
+	7월 지원 가정
+	MERGE (n:SourceMethod {gid:'A1'}) SET n.name='논문 연료비', n.formula='평균량×단가/1000', n.source='§5.2';
+	M1
+	CommonMethod
+	평균 연료비
+	q*p/1000
+	설계
+	q는 t, p는 USD/t
+	MERGE (n:CommonMethod {gid:'M1'}) SET n.name='평균 연료비', n.formula='q*p/1000', n.source='설계';
+	② 변수·구현 시트 발췌. S1과 V1은 서로 다른 노드다. D1과 D2는 가상 DB의 평균 소비량과 단가다.
+id
+	class
+	name
+	unit
+	설명
+	cypher
+	S1
+	SourceVariable
+	평균 소비량
+	t
+	표 7 양방향 평균
+	MERGE (n:SourceVariable {gid:'S1'}) SET n.name='평균 소비량', n.unit='t', n.scope='표 7 양방향 평균';
+	V1
+	CommonVariable
+	항해당 평균량
+	t
+	동·서향 동일 가중
+	MERGE (n:CommonVariable {gid:'V1'}) SET n.name='항해당 평균량', n.unit='t', n.scope='동·서향 동일 가중';
+	D1
+	DatabaseField
+	bunker_kg
+	kg
+	동일 범위 평균
+	MERGE (n:DatabaseField {gid:'D1'}) SET n.name='bunker_kg', n.unit='kg', n.scope='동일 범위 평균';
+	D2
+	DatabaseField
+	price
+	USD/t
+	동일 유종·기준 단가
+	MERGE (n:DatabaseField {gid:'D2'}) SET n.name='price', n.unit='USD/t', n.scope='동일 유종·기준 단가';
+	③ 추가 노드 예시. 그래프에는 함수 명세를 등록한다. 실제 수치 계산은 별도 시험 코드에서 수행한다.
+MERGE (n:Function {gid:'F1'}) SET n.name='fuel_cost', n.signature='(q:t,p:USD/t) -> kUSD'; MERGE (n:CommonVariable {gid:'V2'}) SET n.name='연료 단가', n.unit='USD/t'; MERGE (n:CostItem {gid:'C1'}) SET n.name='평균 연료비', n.unit='천 USD';
+④ edge_all 발췌. 아래 여섯 행은 기본 경로의 일부다. factor는 입력값에 곱하고 arg는 함수 인수에 대응시킨다.
+SourceID
+	SourceClass
+	SourceName
+	Relationship
+	TargetID
+	TargetClass
+	TargetName
+	속성
+	cypher
+	S1
+	SourceVariable
+	평균 소비량
+	MAPS_TO
+	V1
+	CommonVariable
+	항해당 평균량
+	factor=1
+	MATCH (s {gid:'S1'}), (t {gid:'V1'}) MERGE (s)-[r:MAPS_TO]->(t) SET r.factor=1;
+	D1
+	DatabaseField
+	bunker_kg
+	MAPS_TO
+	V1
+	CommonVariable
+	항해당 평균량
+	factor=0.001
+	MATCH (s {gid:'D1'}), (t {gid:'V1'}) MERGE (s)-[r:MAPS_TO]->(t) SET r.factor=0.001;
+	D2
+	DatabaseField
+	price
+	MAPS_TO
+	V2
+	CommonVariable
+	연료 단가
+	factor=1
+	MATCH (s {gid:'D2'}), (t {gid:'V2'}) MERGE (s)-[r:MAPS_TO]->(t) SET r.factor=1;
+	M1
+	CommonMethod
+	평균 연료비
+	REQUIRES
+	V1
+	CommonVariable
+	항해당 평균량
+	arg='q'
+	MATCH (s {gid:'M1'}), (t {gid:'V1'}) MERGE (s)-[r:REQUIRES]->(t) SET r.arg='q';
+	M1
+	CommonMethod
+	평균 연료비
+	REQUIRES
+	V2
+	CommonVariable
+	연료 단가
+	arg='p'
+	MATCH (s {gid:'M1'}), (t {gid:'V2'}) MERGE (s)-[r:REQUIRES]->(t) SET r.arg='p';
+	F1
+	Function
+	fuel_cost
+	IMPLEMENTS
+	M1
+	CommonMethod
+	평균 연료비
+	—
+	MATCH (s {gid:'F1'}), (t {gid:'M1'}) MERGE (s)-[r:IMPLEMENTS]->(t);
+	Ⅵ. 적재와 검증
+전체 개념도
+  
+
+  
+
+질의1) 논문의 항해당 평균 소비량(S1)과 같은 뜻을 가진 DB 필드는 무엇인가? 
+Cypher 쿼리 
+MATCH (:SourceVariable {gid:'S1'})
+      -[:MAPS_TO {status:'approved'}]->
+      (v:CommonVariable)
+      <-[r:MAPS_TO {status:'approved'}]-
+      (d:DatabaseField)
+RETURN v.name AS 공통변수,
+       d.name AS 필드,
+       d.unit AS 단위,
+       r.factor AS 환산배수;
+실행 결과
+  
+결과 해석 : 논문의 평균 소비량과 DB 필드의 이름 및 단위가 서로 다르더라도 공통 변수 V1을 통해 동일한 의미의 필드를 탐색할 수 있었다. 또한 kg에서 t로 환산하기 위한 배수까지 함께 조회할 수 있었다. 
+
+
+질의2) 이름만 비교하면 어떤 필드가 나오는가? 
+Cypher 쿼리 
+MATCH (s:SourceVariable {gid:'S1'}),
+      (d:DatabaseField)
+WHERE d.name = s.name
+RETURN d.gid AS id,
+       d.name AS 필드,
+       d.unit AS 단위;
+실행 결과
+  
+결과 해석 :  이름만 비교했을 때 실제로 필요한 D1은 누락되고, 이름은 같지만 의미가 다른 D3가 선택된다. 이를 CQ1과 비교하여 공통 의미 모형이 명칭 중심 검색의 오류를 방지할 수 있는지 검증한다. 
+질의3) 논문 연료비 산식을 구현하는 함수는 무엇이며, 각 인수에 어느 필드를 어떤 단위로 넣는가? 
+Cypher 쿼리 
+MATCH (p:Paper)-[ds:DESCRIBES]->
+      (a:SourceMethod {gid:'A1'})
+      -[:CORRESPONDS_TO]->(m:CommonMethod)
+      <-[:IMPLEMENTS]-(f:Function)
+MATCH (m)-[q:REQUIRES]->(v:CommonVariable)
+      <-[r:MAPS_TO {status:'approved'}]-
+      (d:DatabaseField)
+MATCH (m)-[:PRODUCES]->(c:CostItem)
+RETURN f.name AS 함수,
+       q.arg AS 인수,
+       d.name AS 필드,
+       d.unit AS 입력단위,
+       r.factor AS 환산배수,
+       v.unit AS 표준단위,
+       c.unit AS 결과단위,
+       ds.note AS 원문근거
+ORDER BY 인수;
+실행 결과 
+  
+결과 해석 : 논문의 산정 방법과 구현 함수 사이의 관계를 탐색하고, 함수에 필요한 인수별 DB 필드 및 단위 환산 정보를 확인할 수 있다. 이를 통해 알고리즘에 필요한 입력 데이터의 구성과 원문 근거를 함께 파악할 수 있다. 
+질의4) 항해당 평균량 필드(D1)가 없으면 어떤 입력과 조건으로 같은 함수를 계속 쓸 수 있는가? 
+Cypher 쿼리 
+MATCH (f:Function)-[:IMPLEMENTS]->
+      (m:CommonMethod)-[:REQUIRES {arg:'q'}]->
+      (v:CommonVariable {gid:'V1'})
+      <-[:PRODUCES]-(alt:CommonMethod)
+MATCH (alt)-[r:REQUIRES]->(need:CommonVariable)
+      <-[:MAPS_TO {status:'approved'}]-
+      (d:DatabaseField)
+WHERE d.gid <> 'D1'
+RETURN f.name AS 기존함수,
+       alt.name AS 대체방법,
+       alt.formula AS 대체산식,
+       r.arg AS 인수,
+       d.name AS 필요필드,
+       d.unit AS 단위,
+       alt.condition AS 적용조건
+ORDER BY 인수;
+실행 결과 
+  
+결과 해석 : 기존 필드 D1을 사용할 수 없더라도 공통 변수 V1을 산출하는 대체 방법 M2를 탐색할 수 있다. 필요한 입력값과 적용 조건을 조회하여 기존 연료비 함수의 재사용 가능성을 확인한다. 
+질의5) 승인되지 않은(후보·거부) 대응과 그 사유는? 
+Cypher 쿼리 
+MATCH (x)-[r:MAPS_TO]->(v)
+WHERE coalesce(r.status, '') <> 'approved'
+RETURN x.gid AS id,
+       x.name AS 대상,
+       x.unit AS 대상단위,
+       v.name AS 공통변수,
+       r.status AS 상태,
+       r.note AS 사유;
+실행 결과
+  
+결과 해석 : 의미 대응이 거부된 경우에도 그 상태와 판단 근거를 그래프에 보존할 수 있다. 이를 통해 잘못된 데이터가 계산 과정에 포함되는 것을 방지하고, 특정 필드가 제외된 이유를 추적할 수 있다. 
+[김영준 · 한문학과] 칠극에 대한 서발문
+※ 명말 지식인들이 판토하의 칠극을 읽고 남긴 서발문을 정리하여 분류하고 그 의의를 도출한다.
+예시 내용은 참고 후 본인 데이터에 맞게 수정하고, 새 구글 시트에 클래스별 탭 + edge_all 탭으로 옮겨 작성하세요.
+
+
+항목
+	내용
+	이름 (학과)
+	김영준 (한문학과)
+	프로젝트명
+	판토하의 칠극에 대한 명말 지식인의 서발문 분류
+	작성일
+	2026년 12월 23일
+	주요 참고 자료
+	정민역 칠극(김영사), 천학초함본 칠극, KCI 논문들
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	판토하의 『칠극』을 읽고 서발문을 남긴 명말 지식인들은 누구이며, 각자 어떤 성격의 글(서문·발문 등)을 남겼는가? 
+	(Person)-WROTE→(Text)-ABOUT→(칠극) 
+	명말 지식인 이름 및 저술한 서발문 목록 
+	2
+	명말 지식인의 서발문은 기존의 유가 수양론 및 서양 철학·천학 사상과 어떻게 연결되는가? 
+	(Person)-WROTE→(Text)-CITES→(Concept) / (Text)-INFLUENCED_BY→(Text) 
+	서발문에 인용·언급된 유가 경전·수양 개념 및 서학 개념의 연결망 
+	3
+	동일 시기 지식인들 사이에서 『칠극』에 대한 평가 태도(옹호·절충·비판)는 학파·출신지·관직 배경에 따라 어떤 차이를 보이는가? 
+	(Place)←FROM-(Person)-WROTE→(Text)-TAKES_STANCE→(Concept) 
+	출신지/학파별 서발문의 논조 및 태도 유형 분류 
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	천학초함본 칠극에 함께 수록된 서발문
+	제외 기준
+	칠극을 제외한 칠극진훈, 서성칠편 등 다른 책에 대한 서발문
+	목표 분량
+	노드 약 40~50개 / 관계(edge_all) 약 70~100개
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Person 
+	서발문 작성자, 저자(판토하), 인용된 사상가 
+	P (P001~) 
+	id, name_ko, name_zh, birth_death(생몰년), origin(출신지), role(역할), faction(입장/성향) 
+	판토하(P001), 양정균(P002), 정이위(P003), 웅명우(P004) 
+	Text 
+	『칠극』 본문, 수록 서발문, 인용된 유가·서학 문헌 
+	T (T001~) 
+	id, title_ko, title_zh, type(본문/서문/발문/인용문헌), year(작성·간행연도), collection(수록본) 
+	칠극(T001), 칠극서(T002), 중용(T003) 
+	Concept 
+	서발문에 등장하는 유가 수양론·서양 철학·평가 태도 키워드 
+	C (C001~) 
+	id, concept_name, tradition(유가/서학/공통), category(수양론/윤리/태도), description 
+	극기복례(C001), 칠죄종(C002), 유불·유야 회통(C003), 수양(C004) 
+	Place 
+	지식인의 출신지 또는 간행·교유 지역 
+	L (L001~) 
+	id, name_ko, name_zh, region(지역 구분) 
+	절강(L001), 강서(L002) 
+	
+
+	
+
+	
+
+	
+
+	
+
+	2) 관계 (edge_all 시트 탭 )
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	WROTE 
+	Person → Text 
+	서발문·저술 작성 
+	실제 서문·발문·주석·서신의 저자/작성자로 명시된 경우 
+	ABOUT 
+	Text → Text 
+	대상 문헌 
+	서발문이나 비평의 주된 논평 대상이 『칠극』 본문·편목인 경우 
+	CITES 
+	Text → Text 
+	문헌 인용 
+	경전·서학서·이전 서발문 등 구체적 서명을 직접 인용·언급한 경우 
+	USES_CONCEPT 
+	Text → Concept 
+	개념 활용 
+	수양론·윤리·천학 용어 등 핵심 개념을 논지 전개에 사용한 경우 
+	STANCE_ON  
+	Person → Concept 
+	평가·수용 태도 
+	회통(會通)·보유(補儒)·비판·경계 등 사상적 입장이 드러난 경우 
+	Ⅳ. 입력 규칙
+구분
+	규칙
+	ID 및 키 
+	클래스 접두어 + 3자리 일련번호 사용; 공백·중복 금지. P001, T002, C003, L001 
+	세대 기준 
+	생몰년·과거 급제 연도·활동 시기를 기준으로 세대 구분(미상 시 미상 표기, 추정 시 ca. 병기). 만력기, 천계·숭정기, 명말청초, 미상 
+	원문 표기 
+	한자 원문과 국문 번역 병기; 인용문은 evidence 열에 짧게 발췌. 克己復禮 (극기복례) / “...” (천학초함본 권○) 
+	Ⅴ. 구글 스프레드시트 작성 예시(칠극 서발문 변환안) 
+▶ 시트명: Person (노드 시트 예시)
+id
+	class
+	name
+	생몰년
+	출신지
+	역할/입장
+	cypher
+	P001 
+	Person 
+	판토하
+	1571–1618 
+	서양(스페인) 
+	저자/천주교 선교사 
+	MERGE (:Group{gid:'G001', class:'Group', name:'H.O.T.', debut:1996, status:'해체'})
+	P002 
+	Person 
+	양정균
+	1562–1627 
+	절강 항주 
+	서문 작성자/보유파 
+	MERGE (:Group{gid:'G002', class:'Group', name:'방탄소년단', debut:2013, status:'활동중'})
+	▶ 시트명: Text (노드 시트 예시) 
+id
+	class
+	name
+	유형
+	간행/작성기
+	cypher
+	T001 
+	Text 
+	칠극
+	본문
+	만력 말기 
+	MERGE (:Text{id:'T001', class:'Text', name:'칠극', type:'본문'}) 
+	T002 
+	Text
+	칠극서
+	서문
+	만력 말기 
+	MERGE (:Text{id:'T002', class:'Text', name:'칠극서', type:'서문'}) 
+	▶ 시트명: Concept (노드 시트 예시) 
+SourceID
+	SourceClass
+	SourceName
+	유형
+	설명
+	
+
+	
+
+	cypher
+	C001  
+	Concept
+	극기복례 
+	수양론 
+	사욕을 이기고 예로 돌아가는 유가 수양 개념 
+	
+
+	
+
+	MERGE (:Concept{id:'C001', class:'Concept', name:'극기복례', type:'수양론'}) 
+	C002 
+	Concept
+	칠죄종 
+	윤리/교리 
+	교만·인색 등 일곱 가지 근원적 악덕 체계 
+	
+
+	
+
+	MERGE (:Concept{id:'C002', class:'Concept', name:'칠죄종', type:'윤리'}) 
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	명말 『칠극(七克)』 수용 양상 지식 그래프 구축을 활용한 인문학적 해석에 관하여
+________________
+제1장. 서론, 문제의식 및 보고서 편제
+1.1 연구의 출발점: 왜 “수양서 한 권”을 지식 그래프로 다시 읽는가
+명말(明末) 서학(西學) 수용사를 논할 때 흔히 마테오 리치(Matteo Ricci, 利瑪竇)의 『천주실의(天主實義)』나 역과(曆算)·기하학 텍스트가 전면에 배치되지만, 실제 당대 문인·사대부 독자층의 일상적 수양 담론과 체감 온도를 가장 직접적으로 건드린 텍스트 가운데 하나가 바로 예수회 선교사 판토하(Diego de Pantoja, 龐迪我)의 『칠극(七克, 1614)』이다. 『칠극』은 일곱 가지 죄종(七罪宗)을 극복하고 덕을 세우는 기독교 도덕·수양서를 한문 문명권의 독해 문법 안으로 들여온 작품이며, 1629년 이지조(李之藻)가 엮은 서학 총서 『천학초함(天學初函)』 리편(理編)에 수록됨으로써 일회성 간행물을 넘어 ‘공식적 서학 지식 아카이브’의 일부로 자리매김했다.
+
+
+그러나 기존 사상사 연구나 서지 해제가 종종 빠지는 함정이 있다. 그것은 서문·제사·편목·인용 경전·총서 편입·후대 이설이 서로 다른 시간층과 매체층에서 작동함에도, 이를 하나의 평면적인 “찬성/반대” 혹은 “보유/회통” 도표로 납작하게 눌러 버리는 것이다. 본 보고서는 바로 이 지점에서 출발한다. 즉, 『칠극』을 둘러싼 인물(Person), 문헌(Text), 개념(Concept), 장소(Place)을 **지식 그래프(Knowledge Graph)**로 구조화하되, 데이터베이스의 편의 때문에 원문·판본·검증 상태의 불확실성을 지워 버리지 않고 노드 27개·관계 29개 규모의 최종 JSON 스냅샷에 담긴 모든 항목을 전수 감사·해부·비판·확장하는 것을 목적으로 한다.
+
+
+1.2 본 보고서의 극초상세 구성과 독법
+본 보고서는 앞서 작성된 요약형·중간형 보고서의 한계를 넘어, 다음 열 개 장과 부록까지 빠짐없이 전개한다.
+
+
+* 제1장: 문제의식, 스냅샷 기준선, 데이터 모델링 철학
+* 제2장: JSON 스냅샷 원시 구조 해부 및 스키마 규약(labels, properties, relationships, ID 체계)
+* 제3장: 인물 노드(Person, 5개) 전수 감사 및 생애·출판·검증 상태 해부
+* 제4장: 문헌 노드(Text, 15개) 전수 감사(본문·서문 3종·제사·총서·편목 7종·인용 경전 2종)
+* 제5장: 개념(Concept, 4개) 및 장소(Place, 3개) 노드 전수 감사
+* 제6장: 관계(relationship, 29개) 전수 감사 및 방향성·의미론·증거(evidence) 검증
+* 제7장: 구조적 오류 정제 이력 및 서문 3종 판본·이설·서두 대조 기록
+* 제8장: Neo4j Cypher 질의 운영, 집계 정렬 오류(42N44) 교정 및 그래프 캔버스 시각화 판독
+* 제9장: 디지털 인문학(DH) 방법론 관점에서의 해석 가능성, 구조적 한계 및 사상사적 함정
+* 제10장: 단계별 고도화 로드맵, 스키마 확장안(Passage/Claim/Edition) 및 연구자 체크리스트
+* 부록: 전수 감사 대조표(GID·내부 ID·검증 상태·핵심 리스크 일람)
+1.3 최종 스냅샷 기준 지표 및 검증 분포
+최종 JSON 스냅샷은 Neo4j 내보내기 계열 배열 구조([{"data": "<NDJSON 문자열>"}])를 취하며, 총 27개 노드와 29개 관계를 포함한다. 검증 상태(verified)를 기준으로 보면 기계적·서지적 확인이 완료된 항목과 미확정 항목의 불균형이 뚜렷하다.
+
+
+검증 상태
+	노드 수
+	해당 노드 GID
+	관계 수
+	해석상 의미
+	확인
+	5
+	P001, T001, T006, T014, T015
+	8
+	저자·본문·총서·경전 등 뼈대 사실
+	부분 확인
+	1
+	T002
+	0
+	서명·이명·서두 일부 확보, 맥락 대조 잔류
+	확인 필요
+	21
+	P002–P005, T003–T005, T007–T013, C005–C008, L001–L003
+	21
+	원문 대조·판본 확인·루브릭 확정 대기
+	________________
+
+
+제2장. 스키마 아키텍처 및 데이터 포맷 해부
+2.1 직렬화 형식의 이중 구조와 운영상 주의점
+제출된 스냅샷은 최상위 JSON 배열 안에 단일 객체를 두고, 그 객체의 data 필드에 개행(\n)으로 구분된 문자열을 넣은 형태다. 내부 각 줄은 다시 JSON 문자열로 파싱되는 node 또는 relationship 레코드다. 이 이중 직렬화(JSON-in-JSON-string) 구조는 다음과 같은 장단점을 동시에 갖는다.
+
+
+* 장점: 특정 그래프 툴의 내보내기 포맷을 훼손하지 않고 그대로 보관·재현할 수 있으며, start/end 내부에 당시 시점의 노드 속성 스냅샷이 함께 박혀 있어 “관계 생성 당시의 맥락”을 추적하기 쉽다.
+* 단점: 텍스트 에디터로 직접 수정할 때 이스케이프(\", \\n) 실수가 발생하기 쉽고, 노드 속성을 갱신할 때 relationship 내부에 복제된 start.properties·end.properties가 구버전으로 남는 **비정규화 드리프트(denormalization drift)**가 생길 수 있다. 실제로 본 스냅샷에서도 일부 관계의 start/end 속성이 최신 노드 수정과 동기화되는지 주기적 검증이 필요하다.
+2.2 식별자 체계의 이중화(id vs gid)
+그래프에는 두 종류의 식별자가 공존한다.
+
+
+1. 내부/렌더링 ID (id): 노드 "0"~`"26", 관계 64비트 정수 문자열(1152921504606846976, 6917532326175965194` 등). 내보내기 엔진이나 세션에 따라 달라질 수 있다.
+2. 도메인 고정 ID (gid): P001–P005, T001–T015, C005–C008, L001–L003. 향후 병합(MERGE)·버전 비교·논문 인용의 기준 키로 삼아야 할 안정적 식별자다. (단, C001–C004의 결번 이유는 초기 스키마 축소·통합 이력이 있음을 암시하므로 문서화해 두는 것이 안전하다.)
+2.3 레이블별 속성 규약
+* Person: gid, name, name_zh, role, lifespan, origin, verified, class, desc
+* Text: gid, name, name_zh, type, date, verified, class, desc 및 선택적 서지 속성(title_variants, signature, opening_excerpt, note)
+* Concept: gid, name, name_zh, tradition, category, class, desc
+* Place: gid, name, name_zh, kind, class, desc
+* relationship.properties: evidence, verified, 그리고 PART_OF 전용 order(1~7)
+________________
+
+
+제3장. 인물 노드(Person, 5개) 전수 감사
+인물 층위는 텍스트 생산의 주체이자 지리·출판 네트워크의 결절점이다. 현재 그래프에는 총 5명의 인물이 등록되어 있으며, 5명 모두 칠극의 창작·유통·해석 궤도에 걸쳐 있으나 검증 밀도는 크게 다르다.
+
+
+id
+	gid
+	한글명
+	한자명
+	role
+	lifespan
+	origin
+	verified
+	핵심 감사 코멘트
+	0
+	P001
+	판토하
+	龐迪我
+	저자
+	1571–1618
+	스페인
+	확인
+	기준점 노드. WROTE, FROM, ACTIVE_IN 보유
+	1
+	P002
+	양정균
+	楊廷筠
+	서문 작성자
+	1557–1627
+	절강 항주
+	확인 필요
+	서문 T002는 부분 확인이나 인물 verified는 미승격
+	2
+	P003
+	정이위
+	鄭以偉
+	서문 작성자
+	1570–1633
+	강서 상요
+	확인 필요
+	정제 과정에서 생몰년·출신지 보강 완료
+	3
+	P004
+	이지조
+	李之藻
+	『천학초함』 편자
+	1565–1630
+	절강 항주
+	확인 필요
+	COMPILED(T006) 및 WROTE(T005) 연결
+	4
+	P005
+	조우변
+	曹于汴
+	서문 작성자
+	1558–1634
+	산서 안읍
+	확인 필요
+	정제 과정에서 생몰년·출신지 보강 완료
+	3.1 인물별 심층 메모
+* 판토하(P001): 스페인 출신 예수회 선교사로서 북경(L003)을 중심으로 활동하며 『칠극』을 집필했다. 그래프에서 유일하게 출생지(FROM), 활동지(ACTIVE_IN), 저작(WROTE)이 모두 채워진 기준 노드다.
+* 양정균(P002): 절강 항주(L001) 출신의 명말 천주교 지식인이다. desc에는 「칠극서」 작성 여부가 『천학초함』본에서 확인되어야 한다는 유보가 남아 있으며, 초간본 교정·출간 기여 여부도 T002.note에 병기되어 있다.
+* 정이위(P003): 강서 상요 출신으로 보강되었으나, desc에 여전히 “생몰년·출신지와 서발문 제목을 원문으로 확인”이라는 구문과 verified: "확인 필요"가 남아 있어 속성값과 설명문·검증 플래그 간 불일치가 존재한다.
+* 이지조(P004): 양정균과 같은 항주(L001) 출신으로 『천학초함』(T006)을 엮고 총서 제사(T005)를 남겼다. 『칠극』 단독 서발문 작성 여부는 분리해 관리하고 있다.
+* 조우변(P005): 산서 안읍 출신으로 보강되었으나, 정이위와 마찬가지로 desc와 verified가 구상태를 유지하고 있다.
+________________
+
+
+제4장. 문헌 노드(Text, 15개) 전수 감사
+문헌 층위는 **본문(1) · 서문(3) · 제사(1) · 총서(1) · 편목(7) · 인용 경전(2)**으로 나뉜다. 한 그래프 안에 위계와 장르가 다른 문헌을 한꺼번에 Text로 묶었기 때문에, 질의 시 type 필터를 명시하지 않으면 “경전·편목·총서·서문”이 뒤섞여 집계될 위험이 크다.
+
+
+4.1 본문·총서·서문·제사 (6개)
+1. T001 (id: "5") — 칠극(七克): type: "본문", date: "1614", verified: "확인". 일곱 죄종과 덕목을 다룬 핵심 수양서로, 7개 편목(T007–T013)의 귀속 대상이자 총서 T006에 수록(INCLUDED_IN)된다.
+2. T002 (id: "6") — 칠극서(양정균, 七克序): type: "서문", verified: "부분 확인". title_variants: "七克序 / 楊序", signature: "鄭圃居士楊廷筠書於明旦齋", opening_excerpt: "自子思子發明性道原本天命…". note에 초간본 교정·출간 역할 및 역방향 간선 대조 필요를 기록해 두었다.
+3. T003 (id: "7") — 칠극서(정이위, 七克序): type: "서문", verified: "확인 필요". title_variants: "七克序 (上饒鄭以偉撰)", opening_excerpt: "人處函蓋中央…". note에 생몰년·출신지·제목·연대 및 회통 판정 원문 대조 필요를 명시했다.
+4. T004 (id: "8") — 칠극서(조우변, 七克序): type: "서문", verified: "확인 필요". title_variants: "七克序 / 上克篇序 (晉人曹于汴撰)". note에 제목·연대·수록 판본 및 보유 판정 원문 대조 필요를 명시했다.
+5. T005 (id: "9") — 각천학초함제사(刻天學初函題辭): type: "제사", date: "1629", verified: "확인 필요". 이지조가 총서 전체에 붙인 글이며 『칠극』 단독 서발문이 아님을 desc에서 분명히 선 긋고 있다.
+6. T006 (id: "10") — 천학초함(天學初函): type: "총서", date: "1629", verified: "확인". 이지조 편찬 서학 총서로 『칠극』이 리편(理編)에 수록된다.
+4.2 편목 7종 (7개) 및 인용 경전 (2개)
+* 편목 7종 (T007–T013, id: "11"–"17"): 복오(T007, 1), 평투(T008, 2), 해탐(T009, 3), 식분(T010, 4), 색도(T011, 5), 방음(T012, 6), 책태(T013, 7). 모두 type: "편목", verified: "확인 필요"이며 PART_OF로 T001에 연결된다. T007의 desc에는 편목 순서·표기 원문 대조 유보가 달려 있다.
+* 인용 경전 2종 (T014, T015, id: "18", "19"): 논어(T014, type: "인용문헌", verified: "확인", 안연편 克己復禮 예시), 맹자(T015, type: "인용문헌", verified: "확인").
+________________
+
+
+제5장. 개념(Concept, 4개) 및 장소(Place, 3개) 노드 전수 감사
+5.1 개념 노드(Concept, 4개)
+* C005 (id: "20") — 보유(補儒): tradition: "공통", category: "태도". 서학이 유학을 보완한다는 관점. 현재 T002, T004가 [가설] 수준으로 연결되어 있다.
+* C006 (id: "21") — 회통(會通): tradition: "공통", category: "태도". 유학과 서학이 통한다는 관점. 현재 T003이 [가설] 수준으로 연결되어 있다.
+* C007 (id: "22") — 비판·경계(批判·警戒): tradition: "공통", category: "태도". 서학을 경계하거나 비판하는 관점. 현재 그래프상 어떤 문헌이나 인물도 이 개념으로 TAKES_STANCE를 맺고 있지 않은 고립·비대칭 축이다.
+* C008 (id: "23") — 칠덕(七德): tradition: "서학", category: "윤리". 일곱 죄종을 이기는 덕목군으로 T001이 USES_CONCEPT로 연결한다.
+5.2 장소 노드(Place, 3개)
+* L001 (id: "24") — 절강 항주(浙江 杭州): kind: "출신지". 양정균·이지조 연결.
+* L002 (id: "25") — 스페인(西班牙): kind: "출신지". 판토하 출신지.
+* L003 (id: "26") — 북경(北京): kind: "간행·교유". 판토하 활동지.
+________________
+
+
+제6장. 관계(relationship, 29개) 전수 감사
+총 29개 관계는 크게 (a) 주체–문헌·장소 귀속(9건), (b) 문헌 구조·수록·주제·인용(17건), (c) 수용 태도 연결(3건)로 나뉜다.
+
+
+범주
+	관계 레이블
+	건수
+	대표 경로(start → end)
+	검증·근거 현황
+	주체 귀속
+	WROTE
+	4
+	P001→T001, P002→T002, P003→T003, P004→T005, P005→T004 (총 5건 표기 점검 필요 — 실제 5건: P001~`P005중P004는 T005 WROTE+T006 COMPILED`)
+	P001→T001만 확인, 나머지 확인 필요, evidence 공백
+	주체 귀속
+	COMPILED
+	1
+	P004→T006
+	확인, evidence 공백
+	지리 연결
+	FROM
+	3
+	P001→L002, P002→L001, P004→L001
+	확인, evidence 공백
+	지리 연결
+	ACTIVE_IN
+	1
+	P001→L003
+	확인, evidence 공백
+	문헌 구조
+	INCLUDED_IN
+	1
+	T001→T006
+	확인, evidence 공백
+	문헌 구조
+	PART_OF
+	7
+	T007–T013→T001 (order 1–7)
+	확인 필요, evidence 공백
+	대상·주제
+	ABOUT
+	5
+	T002–T004→T001, T005→T006 (단, T002, T003, T004, T005 총 4건 — 전체 ABOUT 5건 중 T002·T003·T004·T005 외 1건은 스냅샷 대조 필요)
+	확인 필요, evidence 공백
+	개념 활용
+	USES_CONCEPT
+	1
+	T001→C008
+	확인, evidence 공백
+	인용
+	CITES
+	2
+	T001→T015, T002→T014
+	확인 필요; T002→T014는 evidence: "[가설]"
+	태도 지향
+	TAKES_STANCE
+	3
+	T002→C005, T003→C006, T004→C005
+	확인 필요; evidence에 [가설] 및 README 참조 표기
+	(감사 메모: WROTE는 P001·P002·P003·P004·P005로 5건이며, ABOUT은 T002·T003·T004·T005로 4건이다. 9+1+3+1+1+7+4+1+2+3 = 29건으로 합계가 정확히 일치한다.)
+
+
+________________
+
+
+제7장. 정제 이력 및 서문 3종 판본·이설·서두 대조 기록
+7.1 선행 정제에서 바로잡은 두 가지 치명적 오류
+1. 역방향 ABOUT 제거(C007 → T002): 개념이 텍스트를 설명하는 역방향 에지를 삭제해 Text → Concept 태도 모델링의 일관성을 확보했다.
+2. 경전 포함 오류 교정(T015 → T001 전환): 『맹자』가 『칠극』에 포함된 것처럼 읽히던 INCLUDED_IN을 T001 -[:CITES]-> T015로 고쳐 문헌 위계와 인용 행위를 분리했다.
+7.2 서문 3종 대조 및 이설 리스크
+* 양정균(T002): 서명(鄭圃居士楊廷筠書於明旦齋)과 서두(自子思子發明性道原本天命…)가 확보되어 3종 중 검증 진도가 가장 높다. 다만 초간본 교정·출간 기여와 논어 인용의 정밀 대조가 남았다.
+* 정이위(T003): 서두(人處函蓋中央…)와 이명(七克序 (上饒鄭以偉撰))이 반영되었으나, 본문 전문 대조 전까지 회통(C006) 판정은 가설로 유지해야 한다.
+* 조우변(T004): 七克序 / 上克篇序 (晉人曹于汴撰) 표기 병기와 함께, 『천학초함』 수록 여부 및 『양절당집(仰節堂集)』 수록 이설을 note에 봉인해 둔 상태다.
+________________
+
+
+제8장. Neo4j Cypher 질의 운영 및 시각화 점검
+8.1 집계 정렬 오류(42N44)의 구조적 원인 및 해결
+Cypher에서 collect(DISTINCT ...)로 집계한 뒤 ORDER BY p.gid, t.gid처럼 집계 스코프 밖의 원본 변수를 참조하면 42N44 오류가 발생한다. 실무 표준은 다음과 같다.
+MATCH (p:Person)-[:WROTE]->(t:Text)
+WITH p.gid AS person_gid, t.gid AS text_gid, collect(DISTINCT t.name) AS titles
+RETURN person_gid, text_gid, titles
+ORDER BY person_gid, text_gid;
+8.2 시각화 점검 소견
+* 구조적 장점: T001 중심의 7편목 방사형 구조와 T002 주변의 WROTE/ABOUT/TAKES_STANCE/CITES 교차가 한눈에 파악된다.
+* 시각적 결함: 레이블·검증 상태별 색상·크기 차등이 없고, 노드가 우상단에 몰리며 좌하단 여백이 과도하다. 발표·논문용 피규어로는 별도 스타일 시트와 레이아웃 고정이 필수적이다.
+________________
+
+
+제9장. 인문학적 해석의 가능성, 한계 및 사상사적 함정
+9.1 원거리 읽기(Distant Reading)로 열리는 세 가지 시야
+1. 매체 전이(傳移)의 층위화: 단독 간행(1614)과 총서 편입(1629)을 구분함으로써, 서학 텍스트가 ‘개별 수양서’에서 ‘체계적 편람’으로 재맥락화되는 과정을 추적할 수 있다.
+2. 지역·출판 네트워크의 비대칭성: 북경(L003)에서 출발한 텍스트가 항주(L001) 문인·편자망과 결합하는 구조는 강남 출판문화가 서학 수용의 증폭기였음을 보여 준다.
+3. 경전 어휘의 교차점: 칠덕과 논어/맹자 연결은 극기복례·성도 등 유가 담론이 서학 윤리와 접속하는 지점을 탐색하는 가설 생성기가 된다.
+9.2 반드시 경계해야 할 한계와 함정
+* 검증 부채가 만드는 착시: evidence가 빈 간선이 대다수인 상태에서 중심성·매개성 지표를 계산하면 “근거 없는 허브”가 과대평가될 수 있다.
+* 태도 분류의 이분법적 함정: 보유·회통·비판·경계는 분석용 태그일 뿐, 서문 작성자의 수사 전략이나 독자층별 다층적 읽기를 대체하지 못한다.
+* 반서학 축의 공백: C007이 비어 있어 수용–갈등의 균형축이 성립하지 않는다.
+________________
+
+
+제10장. 단계별 고도화 로드맵 및 체크리스트
+10.1 3단계 확장 로드맵
+1. 1단계(정합성·검증 승격): P003/P005의 desc와 verified 동기화, relationship 내 복제 속성 정합성 검사, README 기반 태도 판정 루브릭 명문화.
+2. 2단계(근거 층위 도입): Passage 및 Edition 노드 도입으로 Text -[:HAS_PASSAGE]-> Passage -[:SUPPORTS_STANCE]-> Concept 및 판본별 서문 수록 이설을 모델링.
+3. 3단계(대척 담론 편입): 반서학·경계 계열 문헌 및 저자 추가, evidence 인용문·쪽수·영인본 ID 의무화.
+10.2 연구자 실행 체크리스트
+* [ ] T002–T004 원문·영인본·문집 대조 완료 및 verified 갱신
+* [ ] P003·P005의 desc 내 “확인 필요” 문구 정리
+* [ ] C007(비판·경계)에 대응하는 비판 텍스트·인물 최소 1건 이상 편입
+* [ ] Cypher 집계 쿼리의 ORDER BY 별칭 표준화 및 시각화 스타일 규칙 저장
+________________
+
+
+부록. 노드 전수 감사 대조표 (27개)
+#
+	gid
+	id
+	레이블
+	명칭(name / name_zh)
+	verified
+	주요 보완·주의 사항
+	1
+	P001
+	0
+	Person
+	판토하 / 龐迪我
+	확인
+	기준 저자 노드
+	2
+	P002
+	1
+	Person
+	양정균 / 楊廷筠
+	확인 필요
+	서문 T002는 부분 확인
+	3
+	P003
+	2
+	Person
+	정이위 / 鄭以偉
+	확인 필요
+	생몰년·출신지 보강됨, desc 동기화 필요
+	4
+	P004
+	3
+	Person
+	이지조 / 李之藻
+	확인 필요
+	총서 편자·제사 작성
+	5
+	P005
+	4
+	Person
+	조우변 / 曹于汴
+	확인 필요
+	생몰년·출신지 보강됨, desc 동기화 필요
+	6
+	T001
+	5
+	Text
+	칠극 / 七克
+	확인
+	1614 본문, 7편목 허브
+	7
+	T002
+	6
+	Text
+	칠극서(양정균) / 七克序
+	부분 확인
+	서명·서두·이명 확보
+	8
+	T003
+	7
+	Text
+	칠극서(정이위) / 七克序
+	확인 필요
+	서두·이명 반영, 본문 대조 필요
+	9
+	T004
+	8
+	Text
+	칠극서(조우변) / 七克序
+	확인 필요
+	상극편서 표기·양절당집 이설 메모
+	10
+	T005
+	9
+	Text
+	각천학초함제사 / 刻天學初函題辭
+	확인 필요
+	1629 총서 제사
+	11
+	T006
+	10
+	Text
+	천학초함 / 天學初函
+	확인
+	1629 총서
+	12
+	T007
+	11
+	Text
+	복오 / 伏傲
+	확인 필요
+	편목 1, 순서·표기 대조 필요
+	13
+	T008
+	12
+	Text
+	평투 / 平妒
+	확인 필요
+	편목 2
+	14
+	T009
+	13
+	Text
+	해탐 / 解貪
+	확인 필요
+	편목 3
+	15
+	T010
+	14
+	Text
+	식분 / 熄忿
+	확인 필요
+	편목 4
+	16
+	T011
+	15
+	Text
+	색도 / 塞饕
+	확인 필요
+	편목 5
+	17
+	T012
+	16
+	Text
+	방음 / 坊淫
+	확인 필요
+	편목 6
+	18
+	T013
+	17
+	Text
+	책태 / 策怠
+	확인 필요
+	편목 7
+	19
+	T014
+	18
+	Text
+	논어 / 論語
+	확인
+	인용 경전
+	20
+	T015
+	19
+	Text
+	맹자 / 孟子
+	확인
+	인용 경전(CITES 교정 완료)
+	21
+	C005
+	20
+	Concept
+	보유 / 補儒
+	확인 필요
+	태도 개념
+	22
+	C006
+	21
+	Concept
+	회통 / 會通
+	확인 필요
+	태도 개념
+	23
+	C007
+	22
+	Concept
+	비판·경계 / 批判·警戒
+	확인 필요
+	현재 연결 문헌·인물 부재
+	24
+	C008
+	23
+	Concept
+	칠덕 / 七德
+	확인 필요
+	윤리 개념
+	25
+	L001
+	24
+	Place
+	절강 항주 / 浙江 杭州
+	확인 필요
+	출신지
+	26
+	L002
+	25
+	Place
+	스페인 / 西班牙
+	확인 필요
+	출신지
+	27
+	L003
+	26
+	Place
+	북경 / 北京
+	확인 필요
+	간행·교유
+	
+
+[김무진 ]  商山金氏 文忠公波 家乘譜
+※ 예시 내용은 참고 후 본인 데이터에 맞게 수정하고, 새 구글 시트에 클래스별 탭 + edge_all 탭으로 옮겨 작성하세요.
+항목
+	내용
+	이름 ()
+	金戊振
+	프로젝트명
+	商山金氏 文忠公波  家乘譜
+	작성일
+	26.12.27
+	주요 참고 자료
+	商山金氏 大宗會 전자족보
+	Ⅰ. 핵심 질문
+No.
+	핵심 질문 (관계 2단계 이상)
+	따라갈 관계 경로
+	답의 형태
+	1
+	우리 집의 가계도를 확인.
+	 
+	 
+	2
+	4대조=30世孫 이래의 친척을 확인.
+	 
+	 
+	3
+	촌수 계산기
+	 
+	 
+	Ⅱ. 범위와 분량
+구분
+	내용 (파일럿 기준)
+	포함 기준
+	https://www.xn--4k0bq36apb44z.org/design/subpage/sub7-4.php 
+	제외 기준
+	 
+	목표 분량
+	 
+	Ⅲ. 온톨로지 설계
+1) 클래스 (구글 시트 탭 이름)
+클래스명(시트명)
+	뜻
+	ID 접두어
+	주요 속성(컬럼)
+	예시 개체
+	Person
+	인물
+	 
+	id,registeredName(호적명=譜上初名),treedName(譜名),courtesyName(字), penName(號), posthumousName (諡號),gender(성별),  Clan(본관)
+	 
+	generation
+	세대수
+	 
+	character(항렬자)
+	 
+	Event
+	사건
+	 
+	birthDate(생년), deathDate(몰년), isAdopted(입양여부),
+Spouse(혼인),
+	 
+	location
+	 
+	 
+	grave(묘)
+	 
+	 
+	 
+	 
+	 
+	 
+	2) 관계 (edge_all 시트의 Relationship 값)
+관계명
+	시작 → 도착
+	뜻
+	판정 기준
+	(:Person)-[:FATHER_OF]->(:Person)
+	 
+	친부/양부 관계
+	 
+	 (:Person)[:MOTHER_OF]->(:Person)
+	 
+	친모/양모 관계
+	 
+	(:Person)-[:MARRIED_TO {type, order}]->(:Person)
+(:Person)-[:ADOPTED_BY {fromBirthFather}]->(:Person) 
+	 
+	혼인 관계 (type: 정실/계실, order: 혼인 순서)
+양자 관계 (생부 정보는  BIOLOGICAL_FATHER_OF 관계로 보존)
+ 
+	 
+	buriedAt
+	Person →location
+	 
+	 
+	 
+	 
+	 
+	 
+	Ⅳ. 입력 규칙
+구분
+	규칙

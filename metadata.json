@@ -1,0 +1,6 @@
+{
+  "name": "칠극소녀록",
+  "description": "『칠극(七克)』 지식그래프(노드 27개·관계 28개)와 학부생 온톨로지 기획안을 일본 애니메이션 미소녀 캐릭터 도감과 인터랙티브 관계 그래프로 재해석한 아카이브 웹사이트",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
